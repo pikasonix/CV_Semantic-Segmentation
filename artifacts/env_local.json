@@ -1,0 +1,14 @@
+﻿{
+  "python_version": "3.12.3",
+  "torch": "2.15.0+cpu",
+  "cuda": false,
+  "gpu_name": "cpu",
+  "cpu_count": 16,
+  "albumentations": "2.0.8",
+  "transformers": "5.26.0",
+  "smp": "0.6.0",
+  "gradio": "6.33.0",
+  "albu_major": 2,
+  "pad_mask_kwarg": "fill_mask",
+  "smp_supports_mit_b2": true
+}

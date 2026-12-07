@@ -1,0 +1,29 @@
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets & env
+.env
+*.pem
+*.key
+
+# Checkpoints, pretrained weights, datasets, large artifacts
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+pretrained/
+data/
+voc_sbd/
+release_bundle/
+artifacts/runs/
+artifacts/smoke_report.json
+artifacts/*.png
+artifacts/*.npy
+artifacts/*.pt
+*.tmp

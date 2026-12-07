@@ -1,0 +1,37 @@
+models:
+  segformer_b0:
+    family: segformer
+    encoder_name: nvidia/mit-b0
+    config_path: configs/segformer_b0/config.json
+    classes: 21
+    in_channels: 3
+
+  segformer_b2:
+    family: segformer
+    encoder_name: nvidia/mit-b2
+    config_path: configs/segformer_b2/config.json
+    classes: 21
+    in_channels: 3
+
+  unet_r34:
+    family: smp
+    arch: Unet
+    encoder_name: resnet34
+    classes: 21
+    in_channels: 3
+
+  deeplabv3plus_r50:
+    family: smp
+    arch: DeepLabV3Plus
+    encoder_name: resnet50
+    encoder_output_stride: 16
+    classes: 21
+    in_channels: 3
+
+  unet_mit_b2:
+    family: smp
+    arch: Unet
+    encoder_name: mit_b2
+    fallback_encoder: mit_b1
+    classes: 21
+    in_channels: 3
