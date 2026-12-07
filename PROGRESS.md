@@ -40,7 +40,17 @@
 | P2.5 | `train.py` | DONE | `pytest -q tests/test_amp_nan_rollback.py tests/test_fault_tolerance.py` -> passed | D9 seed trước `build_model`, D4 `LambdaLR` + `lr_scale` rollback, guard `batch_size>=8`, `ft2_*` skip/control, auto-stop |
 | P2.6 | `scripts/launch_dual_t4.py` | DONE | `pytest -q tests/test_smoke_launch.py` -> passed | `CUDA_VISIBLE_DEVICES=0/1`, ép `num_workers=2`, `--dry-run` |
 | P2.7 | `scripts/smoke_test.py` | DONE | `python scripts/smoke_test.py --synthetic --iters 50 --device cpu` -> exit 0 | 50 iters, đo VRAM/GPU util, khuyến nghị `copy_to_temp.py` nếu `<70%`, `smoke_report.json` |
-| P2.8 | Bộ 5 test Phase 2 | DONE | `ruff check .` & `pytest -q tests/` -> đang kiểm tra DoD cuối | `test_runs_spec`, `test_runs_io`, `test_amp_nan_rollback`, `test_fault_tolerance`, `test_smoke_launch` |
+| P2.8 | Bộ 5 test Phase 2 | DONE | `ruff check .` & `pytest -q tests/` -> `50 passed in 75.86s` | `test_runs_spec`, `test_runs_io`, `test_amp_nan_rollback`, `test_fault_tolerance`, `test_smoke_launch` |
+
+## Phase 3A: `eval.py` (dev/val), Dependency Gate và `resolve_ft2_parent.py`
+
+| Task ID | Mô tả | Trạng thái | Lệnh test gần nhất & kết quả | Ghi chú |
+| :-- | :-- | :-- | :-- | :-- |
+| P3A.1 | `eval.py` (lõi đánh giá `dev` / `val`) | DONE | `pytest -q tests/test_eval_core.py` -> passed | Import từ `seg_core/evaluate.py`, TTA tái dùng lượt gốc, khóa `val` 1 lượt (`.val_in_progress`, `voc_val_evaluated`, `--force-reeval-audit`) |
+| P3A.2 | `scripts/check_dependency_gate.py` | DONE | `pytest -q tests/test_dependency_gate.py` -> passed | Kiểm tra đồng nhất `platform`/`gpu_name`/`lib_versions` 8 run B0, 2 điều kiện D12, ghép recipe đa yếu tố |
+| P3A.3 | `scripts/apply_gate_decision.py` | DONE | `pytest -q tests/test_dependency_gate.py` -> passed | Cập nhật atomic `bm_segformer_b2_best_recipe` trong `runs.json` / đánh `skipped`, không đụng `ft2_*` |
+| P3A.4 | `scripts/resolve_ft2_parent.py` | DONE | `pytest -q tests/test_dependency_gate.py` -> passed | Chốt `parent_run_id` cho `ft2_*` sau khi chấm `dev`, xuất `ft2_parent_decision.json` |
+| P3A.5 | `tests/test_eval_core.py` & `tests/test_dependency_gate.py` | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`56 passed in 74.85s`) | Phủ đủ dev không/có `locked_postprocess`, khóa `val`, các nhánh gate & `resolve_ft2_parent` |
 
 ## Danh sách [CẦN XÁC NHẬN]
 
