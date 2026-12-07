@@ -52,6 +52,16 @@
 | P3A.4 | `scripts/resolve_ft2_parent.py` | DONE | `pytest -q tests/test_dependency_gate.py` -> passed | Chốt `parent_run_id` cho `ft2_*` sau khi chấm `dev`, xuất `ft2_parent_decision.json` |
 | P3A.5 | `tests/test_eval_core.py` & `tests/test_dependency_gate.py` | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`56 passed in 74.85s`) | Phủ đủ dev không/có `locked_postprocess`, khóa `val`, các nhánh gate & `resolve_ft2_parent` |
 
+## Phase 3B: Tune hậu xử lý, aggregate, tốc độ và 4 bộ hình (Track B)
+
+| Task ID | Mô tả | Trạng thái | Lệnh test gần nhất & kết quả | Ghi chú |
+| :-- | :-- | :-- | :-- | :-- |
+| P3B.1 | `scripts/tune_postprocess.py` | DONE | `pytest -q tests/test_tune_postprocess.py` -> passed | Chặn `--split val` (`ValueError`), lưới TTA + CC `{0.05, 0.1, 0.25, 0.5}`, bảo vệ `bottle`/`bird` <= 0.5 pp, `--enable-densecrf` tùy chọn, atomic `locked_postprocess.json` |
+| P3B.2 | `eval.py --aggregate-benchmark` | DONE | `pytest -q tests/test_aggregate.py` -> passed | Trimap mIoU `w={5,10,15}`, Bootstrap CI 95% + `paired_ci_matrix`, `std=null` khi `n<3`, `ddof=1` + `range` khi `n=3`, `benchmark.json` |
+| P3B.3 | `scripts/benchmark_speed.py` | DONE | `pytest -q tests/test_benchmark_speed.py` -> passed | `CUDA_VISIBLE_DEVICES=0`, tách `reset_peak_memory_stats()` FP32/FP16, `FlopCounterMode` + `gflops_note`, `--smoke` CPU |
+| P3B.4 | `plot.py` | DONE | `pytest -q tests/test_plots.py` -> passed | `Agg` backend, `--branch {auto,post,raw}` ghi trên tiêu đề, 4 PNG (`fig1`..`fig4`) + `top6_failures.json` |
+| P3B.5 | Bộ 4 test Phase 3B | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`63 passed in 113.52s`) | Đủ 4 file test P3B.5, toàn bộ Phase 0–3B xanh |
+
 ## Danh sách [CẦN XÁC NHẬN]
 
 - Chưa có.
