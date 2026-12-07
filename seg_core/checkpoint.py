@@ -56,6 +56,12 @@ def capture_rng_states() -> dict[str, Any]:
     }
 
 
+def _to_cpu_byte_tensor(state: Any) -> torch.ByteTensor:
+    if isinstance(state, torch.Tensor):
+        return state.detach().to(dtype=torch.uint8, device="cpu").contiguous()
+    return torch.as_tensor(state, dtype=torch.uint8, device="cpu").contiguous()
+
+
 def restore_rng_states(ckpt: dict[str, Any]) -> None:
     """Restore Python, NumPy, Torch CPU, and Torch CUDA RNG states from checkpoint."""
     if ckpt.get("rng_python") is not None:
@@ -63,14 +69,16 @@ def restore_rng_states(ckpt: dict[str, Any]) -> None:
     if ckpt.get("rng_numpy") is not None:
         np.random.set_state(ckpt["rng_numpy"])
     if ckpt.get("rng_torch_cpu") is not None:
-        cpu_state = ckpt["rng_torch_cpu"]
-        if not isinstance(cpu_state, torch.ByteTensor):
-            cpu_state = cpu_state.to(dtype=torch.uint8, device="cpu")
-        torch.random.set_rng_state(cpu_state)
+        torch.random.set_rng_state(_to_cpu_byte_tensor(ckpt["rng_torch_cpu"]))
     if torch.cuda.is_available() and ckpt.get("rng_torch_cuda") is not None:
-        cuda_states = ckpt["rng_torch_cuda"]
-        if len(cuda_states) == torch.cuda.device_count():
-            torch.cuda.set_rng_state_all(cuda_states)
+        raw_cuda = ckpt["rng_torch_cuda"]
+        if isinstance(raw_cuda, (list, tuple)):
+            n_devs = min(len(raw_cuda), torch.cuda.device_count())
+            for idx in range(n_devs):
+                if raw_cuda[idx] is not None:
+                    torch.cuda.set_rng_state(_to_cpu_byte_tensor(raw_cuda[idx]), device=idx)
+        else:
+            torch.cuda.set_rng_state(_to_cpu_byte_tensor(raw_cuda))
 
 
 def save_last_checkpoint(
@@ -135,7 +143,8 @@ def load_checkpoint_for_resume(
         else:
             raise FileNotFoundError(f"Resume checkpoint not found on disk: {last_pt}")
 
-    ckpt = torch.load(last_pt, map_location=map_location, weights_only=False)
+    # Always load last.pt onto CPU first to avoid pushing extra RNG/optimizer tensors to VRAM
+    ckpt = torch.load(last_pt, map_location="cpu", weights_only=False)
     model.load_state_dict(ckpt["model"], strict=True)
 
     if optimizer is not None and ckpt.get("optimizer") is not None:

@@ -1,4 +1,4 @@
-## Phân tích và so sánh các mô hình ứng viên
+## Phân tích và so sánh các mô hình
 Chọn đúng mô hình khả thi trên GPU miễn phí (NVIDIA T4 15–16 GB VRAM), phân tích bảy họ mô hình trọng tâm và tách bạch số liệu công bố gốc với điều kiện tinh chỉnh thực tế.
 
 > [!NOTE] Kiến trúc cốt lõi của ba họ mô hình phân vùng ngữ nghĩa trọng tâm: U-Net, DeepLabv3+ và SegFormer

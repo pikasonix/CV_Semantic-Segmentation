@@ -10,7 +10,7 @@ import pytest
 import torch
 
 from scripts.prepare_data import prepare_data
-from seg_core.checkpoint import cleanup_stale_tmp, save_checkpoint_atomic
+from seg_core.checkpoint import cleanup_stale_tmp, restore_rng_states, save_checkpoint_atomic
 from seg_core.runs_io import read_state
 from tests.fixtures.make_synthetic_voc import make_synthetic_voc
 from train import train_run
@@ -206,3 +206,32 @@ def test_hf_sync_join_on_autostop_and_squash_on_done(tmp_path: Path, monkeypatch
     captured = capsys.readouterr()
     assert "hf_super_secret_token_do_not_log" not in captured.out
     assert "hf_super_secret_token_do_not_log" not in captured.err
+
+
+def test_restore_rng_states_cuda_casts_uint8_and_handles_device_count_mismatch(
+    monkeypatch,
+) -> None:
+    """Regression test: multi-GPU non-uint8 rng_torch_cuda restores cleanly on 1 GPU."""
+    cuda_calls: list[tuple[torch.Tensor, int]] = []
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+
+    def _fake_set_rng_state(new_state: torch.Tensor, device: int = 0) -> None:
+        cuda_calls.append((new_state, device))
+
+    monkeypatch.setattr(torch.cuda, "set_rng_state", _fake_set_rng_state)
+
+    non_uint8_states = [
+        torch.arange(16, dtype=torch.int64),
+        torch.ones(16, dtype=torch.float32),
+    ]
+    restore_rng_states({"rng_torch_cuda": non_uint8_states})
+
+    assert len(cuda_calls) == 1
+    restored_tensor, target_device = cuda_calls[0]
+    assert target_device == 0
+    assert restored_tensor.dtype == torch.uint8
+    assert restored_tensor.device.type == "cpu"
+    assert restored_tensor.is_contiguous()
+    assert torch.equal(restored_tensor, torch.arange(16, dtype=torch.uint8))
