@@ -1,0 +1,2 @@
+https://www.kaggle.com/datasets/pikasonix/voc-seg-pretrained-encoders/settings
+Vào trang Dataset vừa tạo → tab **Settings** → mục **Sharing** → thêm tài khoản Kaggle của thành viên còn lại với quyền **Viewer**.

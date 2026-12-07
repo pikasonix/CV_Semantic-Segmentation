@@ -1,0 +1,176 @@
+"""Dual-T4 parallel launcher running sequential queues per GPU (P2.6)."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+import threading
+from pathlib import Path
+from typing import Any
+
+
+def _ensure_repo_root() -> None:
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+
+
+def parse_run_list(raw: str) -> list[str]:
+    """Parse comma-separated run_ids into a clean list."""
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def build_train_command(
+    run_id: str,
+    python_exe: str,
+    args: argparse.Namespace,
+) -> list[str]:
+    """Build train.py CLI command enforcing --num-workers 2."""
+    cmd = [
+        python_exe,
+        "train.py",
+        "--run-id",
+        run_id,
+        "--num-workers",
+        "2",
+        "--runs-path",
+        str(args.runs_path),
+        "--data-dir",
+        str(args.data_dir),
+        "--init",
+        str(args.init),
+    ]
+    if args.artifacts_dir is not None:
+        cmd.extend(["--artifacts-dir", str(args.artifacts_dir)])
+    if args.pretrained_dir is not None:
+        cmd.extend(["--pretrained-dir", str(args.pretrained_dir)])
+    if args.max_wall_hours is not None:
+        cmd.extend(["--max-wall-hours", str(args.max_wall_hours)])
+    if args.hf_repo_id:
+        cmd.extend(["--hf-repo-id", str(args.hf_repo_id)])
+    if args.resume:
+        cmd.append("--resume")
+    if args.dry_run_sync:
+        cmd.append("--dry-run-sync")
+    if args.allow_batch4_fallback:
+        cmd.append("--allow-batch4-fallback")
+    if args.allow_sbd_control_fallback:
+        cmd.append("--allow-sbd-control-fallback")
+    return cmd
+
+
+def plan_dual_t4_jobs(args: argparse.Namespace) -> list[dict[str, Any]]:
+    """Build ordered per-GPU execution plan."""
+    jobs: list[dict[str, Any]] = []
+    for gpu_idx, raw_runs in ((0, args.gpu0_runs), (1, args.gpu1_runs)):
+        run_ids = parse_run_list(raw_runs)
+        if not run_ids:
+            continue
+        cmds = [build_train_command(rid, sys.executable, args) for rid in run_ids]
+        jobs.append(
+            {
+                "gpu_idx": gpu_idx,
+                "cuda_visible_devices": str(gpu_idx),
+                "run_ids": run_ids,
+                "commands": cmds,
+            }
+        )
+    return jobs
+
+
+def _run_gpu_queue(
+    gpu_idx: int,
+    run_ids: list[str],
+    commands: list[list[str]],
+    log_dir: Path,
+    results: dict[int, int],
+) -> None:
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir / f"gpu{gpu_idx}.log"
+    env = os.environ.copy()
+    env["CUDA_VISIBLE_DEVICES"] = str(gpu_idx)
+
+    exit_code = 0
+    with log_file.open("a", encoding="utf-8") as lf:
+        for rid, cmd in zip(run_ids, commands, strict=True):
+            lf.write(f"=== [GPU {gpu_idx}] START {rid}: {' '.join(cmd)} ===\n")
+            lf.flush()
+            proc = subprocess.run(cmd, env=env, stdout=lf, stderr=subprocess.STDOUT, text=True)
+            lf.write(f"=== [GPU {gpu_idx}] END {rid} exit={proc.returncode} ===\n")
+            lf.flush()
+            if proc.returncode != 0:
+                exit_code = proc.returncode
+                break
+    results[gpu_idx] = exit_code
+
+
+def launch_dual_t4(args: argparse.Namespace) -> int:
+    """Execute planned dual-GPU queues (or print dry-run plan)."""
+    jobs = plan_dual_t4_jobs(args)
+    if args.dry_run:
+        for job in jobs:
+            for rid, cmd in zip(job["run_ids"], job["commands"], strict=True):
+                print(
+                    f"[DRY-RUN] CUDA_VISIBLE_DEVICES={job['cuda_visible_devices']} "
+                    f"run_id={rid} cmd={' '.join(cmd)}"
+                )
+        return 0
+
+    if not jobs:
+        print("No runs specified for --gpu0-runs or --gpu1-runs.")
+        return 0
+
+    _ensure_repo_root()
+    from seg_core.runs_io import get_artifacts_dir
+
+    art_dir = get_artifacts_dir(args.artifacts_dir)
+    log_dir = art_dir / "logs"
+    results: dict[int, int] = {}
+    threads: list[threading.Thread] = []
+
+    for job in jobs:
+        t = threading.Thread(
+            target=_run_gpu_queue,
+            args=(job["gpu_idx"], job["run_ids"], job["commands"], log_dir, results),
+            name=f"gpu-{job['gpu_idx']}-worker",
+        )
+        t.start()
+        threads.append(t)
+
+    for t in threads:
+        t.join()
+
+    for code in results.values():
+        if code != 0:
+            return code
+    return 0
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Launch training runs across 2 T4 GPUs.")
+    parser.add_argument("--gpu0-runs", type=str, default="")
+    parser.add_argument("--gpu1-runs", type=str, default="")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--data-dir", type=Path, default=Path("data"))
+    parser.add_argument("--artifacts-dir", type=Path, default=None)
+    parser.add_argument("--runs-path", type=Path, default=Path("runs.json"))
+    parser.add_argument("--init", choices=["random", "local", "online"], default="local")
+    parser.add_argument("--pretrained-dir", type=Path, default=None)
+    parser.add_argument("--max-wall-hours", type=float, default=None)
+    parser.add_argument("--hf-repo-id", type=str, default=None)
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--dry-run-sync", action="store_true")
+    parser.add_argument("--allow-batch4-fallback", action="store_true")
+    parser.add_argument("--allow-sbd-control-fallback", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    return launch_dual_t4(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -29,6 +29,19 @@
 | P1.9 | `seg_core/evaluate.py` | DONE | `pytest -q tests/test_inference_reference.py` -> passed | Lưu `masks_raw/`, `masks_post/`, trả `(N, 21, 21)` cho raw & post |
 | P1.10 | Bộ 7 test Phase 1 + static guards | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`33 passed in 17.87s`) | Đủ 7 file test P1.10 |
 
+## Phase 2: Training Harness, chịu lỗi, `runs.json` và test đường găng
+
+| Task ID | Mô tả | Trạng thái | Lệnh test gần nhất & kết quả | Ghi chú |
+| :-- | :-- | :-- | :-- | :-- |
+| P2.1 | `runs.json` (19 runs) & `scripts/validate_runs.py` | DONE | `python scripts/validate_runs.py runs.json` -> `OK: validated 19 runs` | `bm_segformer_b2_best_recipe` (`week1_confirm`, `parent_run_id=null`), `ft2_*` (`epochs=8`, `warmup_epochs=1`) |
+| P2.2 | `seg_core/runs_io.py` & `scripts/merge_runs.py` | DONE | `pytest -q tests/test_runs_io.py` -> passed | Ghi atomic `state.json`, không sửa `runs.json`, `--artifacts-dir` / `SEG_ARTIFACTS_DIR` |
+| P2.3 | `seg_core/checkpoint.py` | DONE | `pytest -q tests/test_fault_tolerance.py` -> passed | `save_checkpoint_atomic` (`flush`+`fsync`+`replace`), xóa `.tmp`, `last.pt` epoch 0, `best.pt` chỉ `state_dict` |
+| P2.4 | `seg_core/hf_sync.py` | DONE | `pytest -q tests/test_fault_tolerance.py` -> passed | `last_sync.pt` nền, `upload_thread.join()`, `super_squash_history`, `download_best_from_hub`, không log `HF_TOKEN` |
+| P2.5 | `train.py` | DONE | `pytest -q tests/test_amp_nan_rollback.py tests/test_fault_tolerance.py` -> passed | D9 seed trước `build_model`, D4 `LambdaLR` + `lr_scale` rollback, guard `batch_size>=8`, `ft2_*` skip/control, auto-stop |
+| P2.6 | `scripts/launch_dual_t4.py` | DONE | `pytest -q tests/test_smoke_launch.py` -> passed | `CUDA_VISIBLE_DEVICES=0/1`, ép `num_workers=2`, `--dry-run` |
+| P2.7 | `scripts/smoke_test.py` | DONE | `python scripts/smoke_test.py --synthetic --iters 50 --device cpu` -> exit 0 | 50 iters, đo VRAM/GPU util, khuyến nghị `copy_to_temp.py` nếu `<70%`, `smoke_report.json` |
+| P2.8 | Bộ 5 test Phase 2 | DONE | `ruff check .` & `pytest -q tests/` -> đang kiểm tra DoD cuối | `test_runs_spec`, `test_runs_io`, `test_amp_nan_rollback`, `test_fault_tolerance`, `test_smoke_launch` |
+
 ## Danh sách [CẦN XÁC NHẬN]
 
 - Chưa có.

@@ -1,0 +1,219 @@
+{
+  "defaults": {
+    "batch_size": 8,
+    "accum_steps": 2,
+    "img_size": 512,
+    "loss_type": "ce_dice",
+    "loss_lambda": 0.5,
+    "aug_mode": "full",
+    "mask_source": "aug",
+    "warmup_epochs": 2,
+    "scheduler": "lambda_poly",
+    "power": 1.0,
+    "weight_decay": 0.01,
+    "max_wall_hours": 11.0
+  },
+  "runs": [
+    {
+      "run_id": "bm_unet_r34_s1",
+      "group": "benchmark",
+      "model_name": "unet_r34",
+      "epochs": 40,
+      "seed": 42,
+      "encoder_lr": 0.0001,
+      "decoder_lr": 0.001,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "bm_deeplabv3p_r50_s1",
+      "group": "benchmark",
+      "model_name": "deeplabv3plus_r50",
+      "epochs": 40,
+      "seed": 42,
+      "encoder_lr": 0.0001,
+      "decoder_lr": 0.001,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "bm_segformer_b0_s1",
+      "group": "benchmark",
+      "model_name": "segformer_b0",
+      "epochs": 40,
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "bm_segformer_b2_s1",
+      "group": "benchmark",
+      "model_name": "segformer_b2",
+      "epochs": 40,
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "bm_unet_mit_b2_s1",
+      "group": "benchmark",
+      "model_name": "unet_mit_b2",
+      "epochs": 40,
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ab_b0_base_s1",
+      "group": "ablation_b0",
+      "model_name": "segformer_b0",
+      "epochs": 30,
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ab_b0_base_s2",
+      "group": "ablation_b0",
+      "model_name": "segformer_b0",
+      "epochs": 30,
+      "seed": 43,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ab_b0_base_s3",
+      "group": "ablation_b0",
+      "model_name": "segformer_b0",
+      "epochs": 30,
+      "seed": 44,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ab_b0_loss_ce",
+      "group": "ablation_b0",
+      "model_name": "segformer_b0",
+      "epochs": 30,
+      "loss_type": "ce",
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ab_b0_loss_focal_dice",
+      "group": "ablation_b0",
+      "model_name": "segformer_b0",
+      "epochs": 30,
+      "loss_type": "focal_dice",
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ab_b0_aug_basic",
+      "group": "ablation_b0",
+      "model_name": "segformer_b0",
+      "epochs": 30,
+      "aug_mode": "basic",
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ab_b0_res_256",
+      "group": "ablation_b0",
+      "model_name": "segformer_b0",
+      "epochs": 30,
+      "img_size": 256,
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ab_b0_res_384",
+      "group": "ablation_b0",
+      "model_name": "segformer_b0",
+      "epochs": 30,
+      "img_size": 384,
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "bm_segformer_b2_best_recipe",
+      "group": "week1_confirm",
+      "model_name": "segformer_b2",
+      "epochs": 40,
+      "seed": 42,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "conditional": true,
+      "compare_to": "bm_segformer_b2_s1",
+      "parent_run_id": null
+    },
+    {
+      "run_id": "bm_segformer_b2_s2",
+      "group": "week2",
+      "model_name": "segformer_b2",
+      "epochs": 40,
+      "seed": 43,
+      "encoder_lr": 6e-05,
+      "decoder_lr": 0.0006,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "bm_deeplabv3p_r50_s2",
+      "group": "week2",
+      "model_name": "deeplabv3plus_r50",
+      "epochs": 40,
+      "seed": 43,
+      "encoder_lr": 0.0001,
+      "decoder_lr": 0.001,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "bm_unet_r34_s2",
+      "group": "week2",
+      "model_name": "unet_r34",
+      "epochs": 40,
+      "seed": 43,
+      "encoder_lr": 0.0001,
+      "decoder_lr": 0.001,
+      "parent_run_id": null
+    },
+    {
+      "run_id": "ft2_segformer_b2_voc_mask",
+      "group": "week2",
+      "model_name": "segformer_b2",
+      "epochs": 8,
+      "warmup_epochs": 1,
+      "mask_source": "voc_train_964_voc_mask",
+      "seed": 42,
+      "encoder_lr": 6e-06,
+      "decoder_lr": 6e-05,
+      "parent_run_id": "bm_segformer_b2_s1"
+    },
+    {
+      "run_id": "ft2_segformer_b2_aug_ctrl",
+      "group": "week2",
+      "model_name": "segformer_b2",
+      "epochs": 8,
+      "warmup_epochs": 1,
+      "mask_source": "voc_train_964_aug_mask",
+      "seed": 42,
+      "encoder_lr": 6e-06,
+      "decoder_lr": 6e-05,
+      "parent_run_id": "bm_segformer_b2_s1"
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+"""Tests for Kill-and-Resume determinism, atomic checkpoints, and HF sync (D4, D11, P2.8)."""
+
+from __future__ import annotations
+
+import json
+import threading
+from pathlib import Path
+
+import pytest
+import torch
+
+from scripts.prepare_data import prepare_data
+from seg_core.checkpoint import cleanup_stale_tmp, save_checkpoint_atomic
+from seg_core.runs_io import read_state
+from tests.fixtures.make_synthetic_voc import make_synthetic_voc
+from train import train_run
+
+
+def _setup_two_epoch_env(tmp_path: Path, name: str) -> tuple[Path, Path, Path]:
+    voc_root, sbd_root = make_synthetic_voc(
+        tmp_path / f"{name}_voc",
+        num_voc_train=6,
+        num_voc_val=2,
+        num_sbd_extra=4,
+        num_voc_without_255=1,
+        seed=42,
+    )
+    data_dir = tmp_path / f"{name}_data"
+    prepare_data(voc_root=voc_root, sbd_root=sbd_root, out_dir=data_dir, seed=42, dev_size=2)
+
+    base_spec = json.loads(Path("runs.json").read_text(encoding="utf-8"))
+    for r in base_spec["runs"]:
+        if r["run_id"] == "bm_segformer_b0_s1":
+            r["epochs"] = 2
+            r["img_size"] = 64
+            r["accum_steps"] = 1
+            r["warmup_epochs"] = 1
+    runs_path = tmp_path / f"{name}_runs.json"
+    runs_path.write_text(json.dumps(base_spec), encoding="utf-8")
+    art_dir = tmp_path / f"{name}_artifacts"
+    return data_dir, runs_path, art_dir
+
+
+@pytest.mark.parametrize("num_workers", [0, 2])
+def test_kill_and_resume_deterministic_across_workers(tmp_path: Path, num_workers: int) -> None:
+    data_a, runs_a, art_a = _setup_two_epoch_env(tmp_path, f"cont_w{num_workers}")
+    data_b, runs_b, art_b = _setup_two_epoch_env(tmp_path, f"res_w{num_workers}")
+
+    # Run A: continuous 2 epochs
+    res_cont = train_run(
+        run_id="bm_segformer_b0_s1",
+        resume=False,
+        max_wall_hours=11.0,
+        data_dir=data_a,
+        artifacts_dir=art_a,
+        runs_path=runs_a,
+        init="random",
+        dry_run_sync=True,
+        num_workers=num_workers,
+        device="cpu",
+        _override_batch_size=2,
+    )
+    assert res_cont["status"] == "done"
+
+    # Run B: auto-stop after epoch 1 (max_wall_hours=0.0), then resume for epoch 2
+    res_part1 = train_run(
+        run_id="bm_segformer_b0_s1",
+        resume=False,
+        max_wall_hours=0.0,
+        data_dir=data_b,
+        artifacts_dir=art_b,
+        runs_path=runs_b,
+        init="random",
+        dry_run_sync=True,
+        num_workers=num_workers,
+        device="cpu",
+        _override_batch_size=2,
+    )
+    assert res_part1["status"] == "running"
+    assert res_part1["last_epoch"] == 1
+    assert read_state("bm_segformer_b0_s1", artifacts_dir=art_b)["status"] == "running"
+
+    res_part2 = train_run(
+        run_id="bm_segformer_b0_s1",
+        resume=True,
+        max_wall_hours=11.0,
+        data_dir=data_b,
+        artifacts_dir=art_b,
+        runs_path=runs_b,
+        init="random",
+        dry_run_sync=True,
+        num_workers=num_workers,
+        device="cpu",
+        _override_batch_size=2,
+    )
+    assert res_part2["status"] == "done"
+    assert res_part2["last_epoch"] == 2
+
+    # Epoch 2 per-step losses must match within < 1e-5
+    losses_cont = res_cont["epoch_step_losses"][2]
+    losses_res = res_part2["epoch_step_losses"][2]
+    assert len(losses_cont) == len(losses_res) and len(losses_cont) > 0
+    for l_c, l_r in zip(losses_cont, losses_res, strict=True):
+        assert abs(l_c - l_r) < 1e-5
+
+    # Final model weights must match within < 1e-6
+    sd_cont = torch.load(art_a / "runs" / "bm_segformer_b0_s1" / "last.pt", weights_only=False)[
+        "model"
+    ]
+    sd_res = torch.load(art_b / "runs" / "bm_segformer_b0_s1" / "last.pt", weights_only=False)[
+        "model"
+    ]
+    for key in sd_cont:
+        max_diff = (sd_cont[key].float() - sd_res[key].float()).abs().max().item()
+        assert max_diff < 1e-6
+
+    # best.pt must load cleanly with weights_only=True (only state_dict)
+    best_sd = torch.load(art_b / "runs" / "bm_segformer_b0_s1" / "best.pt", weights_only=True)
+    assert isinstance(best_sd, dict)
+    assert "model" not in best_sd
+
+
+def test_atomic_checkpoint_and_stale_tmp_cleanup(tmp_path: Path) -> None:
+    stale = tmp_path / "last.pt.tmp"
+    stale.write_bytes(b"corrupt")
+    removed = cleanup_stale_tmp(tmp_path)
+    assert stale in removed
+    assert not stale.exists()
+
+    target = tmp_path / "ckpt.pt"
+    save_checkpoint_atomic({"a": torch.tensor([1.0, 2.0])}, target)
+    assert target.exists()
+    assert not Path(f"{target}.tmp").exists()
+    loaded = torch.load(target, weights_only=True)
+    assert torch.equal(loaded["a"], torch.tensor([1.0, 2.0]))
+
+
+def test_hf_sync_join_on_autostop_and_squash_on_done(tmp_path: Path, monkeypatch, capsys) -> None:
+    data_dir, runs_path, art_dir = _setup_two_epoch_env(tmp_path, "hf_mock")
+    monkeypatch.setenv("HF_HUB_OFFLINE", "0")
+    monkeypatch.setenv("HF_TOKEN", "hf_super_secret_token_do_not_log")
+
+    uploaded_files: list[str] = []
+    squash_calls: list[str] = []
+    join_calls: list[str] = []
+
+    class _FakeHfApi:
+        def __init__(self, token=None) -> None:
+            self.token = token
+
+        def upload_file(self, path_or_fileobj, path_in_repo, repo_id, repo_type, commit_message):
+            uploaded_files.append(path_in_repo)
+
+        def super_squash_history(self, repo_id, repo_type):
+            squash_calls.append(repo_id)
+
+    import seg_core.hf_sync as hf_mod
+
+    monkeypatch.setattr(hf_mod, "HfApi", _FakeHfApi)
+
+    orig_join = threading.Thread.join
+
+    def _spy_join(self, timeout=None):
+        if self.name.startswith("hf-sync-"):
+            join_calls.append(self.name)
+        return orig_join(self, timeout=timeout)
+
+    monkeypatch.setattr(threading.Thread, "join", _spy_join)
+
+    # Simulated auto-stop at epoch 1 -> must copy last_sync.pt and call upload_thread.join()
+    train_run(
+        run_id="bm_segformer_b0_s1",
+        resume=False,
+        max_wall_hours=0.0,
+        data_dir=data_dir,
+        artifacts_dir=art_dir,
+        runs_path=runs_path,
+        init="random",
+        dry_run_sync=False,
+        hf_repo_id="user/seg-sync-private",
+        device="cpu",
+        _override_batch_size=2,
+    )
+
+    assert (art_dir / "runs" / "bm_segformer_b0_s1" / "last_sync.pt").exists()
+    assert len(join_calls) >= 1
+    assert "bm_segformer_b0_s1/last_sync.pt" in uploaded_files
+    assert len(squash_calls) == 0  # not squashed on auto-stop
+
+    # Resume to completion -> must call super_squash_history()
+    train_run(
+        run_id="bm_segformer_b0_s1",
+        resume=True,
+        max_wall_hours=11.0,
+        data_dir=data_dir,
+        artifacts_dir=art_dir,
+        runs_path=runs_path,
+        init="random",
+        dry_run_sync=False,
+        hf_repo_id="user/seg-sync-private",
+        device="cpu",
+        _override_batch_size=2,
+    )
+
+    assert squash_calls == ["user/seg-sync-private"]
+    captured = capsys.readouterr()
+    assert "hf_super_secret_token_do_not_log" not in captured.out
+    assert "hf_super_secret_token_do_not_log" not in captured.err
