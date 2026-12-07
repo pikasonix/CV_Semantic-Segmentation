@@ -12,8 +12,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-IGNORE_INDEX = 255
-NUM_CLASSES = 21
+from seg_core.constants import IGNORE_INDEX, NUM_CLASSES
 
 
 def read_id_list(path: Path) -> list[str]:

@@ -14,6 +14,21 @@
 | P0.8 | `tests/fixtures/make_synthetic_voc.py` & `tests/test_data_integrity.py` | DONE | `pytest -q tests/` -> `9 passed in 15.51s` | Ảnh không vuông 64–200 px, mask đủ lớp `0..20` và `255` |
 | P0.9 | `tests/test_configs_offline.py` | DONE | `pytest -q tests/` -> `9 passed in 15.51s` | Chạy hoàn toàn offline (`HF_HUB_OFFLINE=1`) |
 
+## Phase 1: Core Engine `seg_core/`
+
+| Task ID | Mô tả | Trạng thái | Lệnh test gần nhất & kết quả | Ghi chú |
+| :-- | :-- | :-- | :-- | :-- |
+| P1.1 | `seg_core/constants.py` | DONE | `pytest -q tests/` -> `33 passed in 17.87s` | `VOC_CLASSES`, `VOC_COLORMAP`, `IGNORE_INDEX=255`, `IMAGENET_MEAN/STD` |
+| P1.2 | `seg_core/transforms.py` | DONE | `pytest -q tests/test_transforms.py` -> passed | Không `SegformerImageProcessor`; `RandomScale(-0.5, 1.0)`; Basic Aug bỏ `RandomCrop`; sentinel `121x199` |
+| P1.3 | `seg_core/dataset.py` | DONE | `pytest -q tests/test_dataset.py` -> passed | Mask `uint8` trong dataset, `.long()` trong collate; `SeedSequence([seed, epoch, idx, rollback_count])`; `persistent_workers=False` |
+| P1.4 | `seg_core/models.py` | DONE | `pytest -q tests/test_models_losses.py` -> passed | 5 kiến trúc offline, assert khóa thiếu chỉ thuộc `decode_head.*`, `weights_only=True`, `get_param_groups` |
+| P1.5 | `seg_core/losses.py` | DONE | `pytest -q tests/test_models_losses.py` -> passed | `ce`, `ce_dice`, `focal_dice`, ép `logits.float()`, an toàn FP16 |
+| P1.6 | `seg_core/inference.py` | DONE | `pytest -q tests/test_inference_reference.py` -> passed | Cắt pad `PadMeta`, H-flip TTA, khớp bản tham chiếu torch thuần `< 1e-5` |
+| P1.7 | `seg_core/postprocess.py` | DONE | `pytest -q tests/test_postprocess.py` -> passed | Thay thành phần nhỏ bằng lớp xác suất cao thứ 2 |
+| P1.8 | `seg_core/metrics.py` | DONE | `pytest -q tests/test_metrics.py` -> passed | Khớp `torchmetrics` (`average='none'`, `nanmean` D2), trimap, paired bootstrap CI |
+| P1.9 | `seg_core/evaluate.py` | DONE | `pytest -q tests/test_inference_reference.py` -> passed | Lưu `masks_raw/`, `masks_post/`, trả `(N, 21, 21)` cho raw & post |
+| P1.10 | Bộ 7 test Phase 1 + static guards | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`33 passed in 17.87s`) | Đủ 7 file test P1.10 |
+
 ## Danh sách [CẦN XÁC NHẬN]
 
 - Chưa có.
