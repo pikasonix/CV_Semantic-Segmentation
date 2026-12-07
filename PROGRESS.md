@@ -62,6 +62,14 @@
 | P3B.4 | `plot.py` | DONE | `pytest -q tests/test_plots.py` -> passed | `Agg` backend, `--branch {auto,post,raw}` ghi trên tiêu đề, 4 PNG (`fig1`..`fig4`) + `top6_failures.json` |
 | P3B.5 | Bộ 4 test Phase 3B | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`63 passed in 113.52s`) | Đủ 4 file test P3B.5, toàn bộ Phase 0–3B xanh |
 
+## Phase 4A: Demo Gradio `v3` (Track B)
+
+| Task ID | Mô tả | Trạng thái | Lệnh test gần nhất & kết quả | Ghi chú |
+| :-- | :-- | :-- | :-- | :-- |
+| P4A.1 | `seg_core/demo_utils.py` | DONE | `pytest -q tests/test_demo_app.py` -> passed | `preprocess_user_image` (`exif_transpose`, bilinear `max_side=1280`), `load_sample_image_and_gt` (parity `eval.py`), `render_overlay`, `render_background_removal` (hard & soft RGBA), `compute_area_legend`, `render_gt_and_error_map`, `render_disagreement_map` |
+| P4A.2 | `app.py` (Gradio `gr.Blocks`, 2 thẻ) | DONE | `pytest -q tests/test_demo_app.py` -> passed | `create_demo(bundle_dir)` factory, `run_single_inference` dùng chung Phase 4B, `SPACES_ZERO_GPU=1` check, `@spaces.GPU` fallback, `HF_RELEASE_REPO_ID` + `HF_HUB_OFFLINE=1`, 5 model chính + B2 variants tùy chọn, `benchmark.json`, 3 nhãn cảnh báo, Thẻ 1 & Thẻ 2 |
+| P4A.3 | `tests/test_demo_app.py` | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`67 passed, 2 warnings in 133.10s`) | Test 3 model dummy, EXIF >1280px, ảnh mẫu GT `is_sample=True`, Thẻ 2 + disagreement map, không kết nối mạng (`HF_HUB_OFFLINE=1`) |
+
 ## Danh sách [CẦN XÁC NHẬN]
 
 - Chưa có.
