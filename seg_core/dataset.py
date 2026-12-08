@@ -127,10 +127,12 @@ def build_train_dataloader(
     epoch: int = 0,
     rollback_count: int = 0,
     drop_last: bool = True,
+    timeout: float | None = None,
 ) -> DataLoader:
     """Build DataLoader with persistent_workers=False and deterministic generator (D11)."""
     dataset.set_epoch(epoch, rollback_count)
     gen = make_sampler_generator(seed=seed, epoch=epoch, rollback_count=rollback_count)
+    dl_timeout = (600 if timeout is None else timeout) if num_workers > 0 else 0
     return DataLoader(
         dataset,
         batch_size=batch_size,
@@ -141,4 +143,5 @@ def build_train_dataloader(
         drop_last=drop_last,
         generator=gen,
         collate_fn=voc_collate_fn,
+        timeout=dl_timeout,
     )

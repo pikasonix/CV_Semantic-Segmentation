@@ -86,27 +86,64 @@ def _run_gpu_queue(
     commands: list[list[str]],
     log_dir: Path,
     results: dict[int, int],
+    per_run_timeout: float | None = None,
+    terminate_grace_sec: float = 30.0,
 ) -> None:
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / f"gpu{gpu_idx}.log"
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = str(gpu_idx)
+    env["HF_SYNC_SKIP_SQUASH"] = "1"
 
     exit_code = 0
     with log_file.open("a", encoding="utf-8") as lf:
         for rid, cmd in zip(run_ids, commands, strict=True):
             lf.write(f"=== [GPU {gpu_idx}] START {rid}: {' '.join(cmd)} ===\n")
             lf.flush()
-            proc = subprocess.run(cmd, env=env, stdout=lf, stderr=subprocess.STDOUT, text=True)
-            lf.write(f"=== [GPU {gpu_idx}] END {rid} exit={proc.returncode} ===\n")
+            proc = subprocess.Popen(
+                cmd,
+                env=env,
+                stdout=lf,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            timed_out = False
+            try:
+                returncode = proc.wait(timeout=per_run_timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                lf.write(
+                    f"[WATCHDOG] [GPU {gpu_idx}] {rid} exceeded timeout "
+                    f"({per_run_timeout:.1f}s); sending terminate()...\n"
+                )
+                lf.flush()
+                proc.terminate()
+                try:
+                    proc.wait(timeout=terminate_grace_sec)
+                except subprocess.TimeoutExpired:
+                    lf.write(
+                        f"[WATCHDOG] [GPU {gpu_idx}] {rid} did not exit after "
+                        f"{terminate_grace_sec:.1f}s; sending kill()...\n"
+                    )
+                    lf.flush()
+                    proc.kill()
+                    proc.wait()
+                returncode = proc.returncode if proc.returncode not in (None, 0) else 124
+
+            suffix = " (watchdog_timeout)" if timed_out else ""
+            lf.write(f"=== [GPU {gpu_idx}] END {rid} exit={returncode}{suffix} ===\n")
             lf.flush()
-            if proc.returncode != 0:
-                exit_code = proc.returncode
+            if returncode != 0:
+                exit_code = returncode
                 break
     results[gpu_idx] = exit_code
 
 
-def launch_dual_t4(args: argparse.Namespace) -> int:
+def launch_dual_t4(
+    args: argparse.Namespace,
+    per_run_timeout: float | None = None,
+    terminate_grace_sec: float = 30.0,
+) -> int:
     """Execute planned dual-GPU queues (or print dry-run plan)."""
     jobs = plan_dual_t4_jobs(args)
     if args.dry_run:
@@ -127,13 +164,25 @@ def launch_dual_t4(args: argparse.Namespace) -> int:
 
     art_dir = get_artifacts_dir(args.artifacts_dir)
     log_dir = art_dir / "logs"
+    resolved_timeout = per_run_timeout
+    if resolved_timeout is None and args.max_wall_hours is not None:
+        resolved_timeout = float(args.max_wall_hours) * 3600.0 + 1800.0
+
     results: dict[int, int] = {}
     threads: list[threading.Thread] = []
 
     for job in jobs:
         t = threading.Thread(
             target=_run_gpu_queue,
-            args=(job["gpu_idx"], job["run_ids"], job["commands"], log_dir, results),
+            args=(
+                job["gpu_idx"],
+                job["run_ids"],
+                job["commands"],
+                log_dir,
+                results,
+                resolved_timeout,
+                terminate_grace_sec,
+            ),
             name=f"gpu-{job['gpu_idx']}-worker",
         )
         t.start()

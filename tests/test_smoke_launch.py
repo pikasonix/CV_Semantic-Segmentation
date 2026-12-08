@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 import torch
 
+from scripts.launch_dual_t4 import launch_dual_t4, plan_dual_t4_jobs
 from scripts.launch_dual_t4 import parse_args as launch_parse_args
-from scripts.launch_dual_t4 import plan_dual_t4_jobs
 from scripts.prepare_data import prepare_data
 from scripts.smoke_test import main as smoke_main
 from seg_core.models import build_model
@@ -181,3 +181,69 @@ def test_ft2_skip_and_sbd_control_fallback(tmp_path: Path) -> None:
     state_ctrl = read_state("ft2_segformer_b2_voc_mask", artifacts_dir=art_ctrl)
     assert state_ctrl["status"] == "done"
     assert state_ctrl["recipe_deviation"] == "sbd_only_964_control_fallback"
+
+
+def test_launch_dual_t4_sets_skip_squash_and_watchdog_terminates_hung_child(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import subprocess
+    import sys
+
+    import scripts.launch_dual_t4 as launch_mod
+
+    # 1. Verify HF_SYNC_SKIP_SQUASH=1 and CUDA_VISIBLE_DEVICES=0/1 passed to child Popen env
+    seen_envs: list[dict[str, str]] = []
+
+    class _FastFakePopen:
+        def __init__(self, cmd, env=None, stdout=None, stderr=None, text=None):
+            seen_envs.append(dict(env or {}))
+            self.returncode = 0
+
+        def wait(self, timeout=None):
+            return 0
+
+    monkeypatch.setattr(subprocess, "Popen", _FastFakePopen)
+    art_env = tmp_path / "art_env"
+    args_env = launch_parse_args(
+        [
+            "--gpu0-runs",
+            "bm_unet_r34_s1",
+            "--gpu1-runs",
+            "bm_segformer_b0_s1",
+            "--artifacts-dir",
+            str(art_env),
+        ]
+    )
+    rc_ok = launch_dual_t4(args_env)
+    assert rc_ok == 0
+    assert len(seen_envs) == 2
+    by_dev = {e["CUDA_VISIBLE_DEVICES"]: e for e in seen_envs}
+    assert set(by_dev.keys()) == {"0", "1"}
+    assert by_dev["0"]["HF_SYNC_SKIP_SQUASH"] == "1"
+    assert by_dev["1"]["HF_SYNC_SKIP_SQUASH"] == "1"
+
+    # 2. Verify real hanging child process is terminated/killed by watchdog
+    monkeypatch.undo()
+    monkeypatch.setattr(
+        launch_mod,
+        "build_train_command",
+        lambda run_id, python_exe, args: [
+            sys.executable,
+            "-c",
+            "import time; time.sleep(60)",
+        ],
+    )
+    art_wd = tmp_path / "art_watchdog"
+    args_wd = launch_parse_args(
+        [
+            "--gpu0-runs",
+            "bm_segformer_b0_s1",
+            "--artifacts-dir",
+            str(art_wd),
+        ]
+    )
+    rc_timeout = launch_dual_t4(args_wd, per_run_timeout=0.2, terminate_grace_sec=0.5)
+    assert rc_timeout != 0
+    log_text = (art_wd / "logs" / "gpu0.log").read_text(encoding="utf-8")
+    assert "[WATCHDOG]" in log_text
+    assert "watchdog_timeout" in log_text

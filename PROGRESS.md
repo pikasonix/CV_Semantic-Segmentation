@@ -70,6 +70,12 @@
 | P4A.2 | `app.py` (Gradio `gr.Blocks`, 2 thẻ) | DONE | `pytest -q tests/test_demo_app.py` -> passed | `create_demo(bundle_dir)` factory, `run_single_inference` dùng chung Phase 4B, `SPACES_ZERO_GPU=1` check, `@spaces.GPU` fallback, `HF_RELEASE_REPO_ID` + `HF_HUB_OFFLINE=1`, 5 model chính + B2 variants tùy chọn, `benchmark.json`, 3 nhãn cảnh báo, Thẻ 1 & Thẻ 2 |
 | P4A.3 | `tests/test_demo_app.py` | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`67 passed, 2 warnings in 133.10s`) | Test 3 model dummy, EXIF >1280px, ảnh mẫu GT `is_sample=True`, Thẻ 2 + disagreement map, không kết nối mạng (`HF_HUB_OFFLINE=1`) |
 
+## Hotfix Kaggle T4x2 (sau Phase 4A)
+
+| Task ID | Mô tả | Trạng thái | Lệnh test gần nhất & kết quả | Ghi chú |
+| :-- | :-- | :-- | :-- | :-- |
+| HF-T4x2 | Chống deadlock OpenCV/DataLoader, `daemon=True` & `join(timeout=180.0)` trong `hf_sync`, `HF_SYNC_SKIP_SQUASH=1` & `try/except` squash, sync kèm `state.json`, watchdog trong `launch_dual_t4.py` | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`72 passed, 2 warnings in 130.61s`) | Sửa `train.py`, `seg_core/dataset.py`, `seg_core/hf_sync.py`, `scripts/launch_dual_t4.py`, bổ sung 5 test hồi quy trong `tests/test_dataset.py`, `tests/test_fault_tolerance.py`, `tests/test_smoke_launch.py` |
+
 ## Danh sách [CẦN XÁC NHẬN]
 
 - Chưa có.

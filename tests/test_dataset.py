@@ -80,5 +80,34 @@ def test_dataset_uint8_before_collate_and_long_after_collate(tmp_path: Path) -> 
 
     dl = build_train_dataloader(ds, batch_size=2, num_workers=0, seed=42, epoch=0)
     assert dl.persistent_workers is False
+    assert dl.timeout == 0
     first_batch = next(iter(dl))
     assert first_batch["mask"].dtype == torch.long
+
+
+def test_build_train_dataloader_timeout_by_num_workers(tmp_path: Path) -> None:
+    voc_root, _ = make_synthetic_voc(
+        tmp_path / "voc_timeout", num_voc_train=4, num_voc_val=2, num_sbd_extra=2
+    )
+    items = _make_items(voc_root, n=4)
+    tf = build_train_transforms(img_size=64, aug_mode="basic")
+    ds = VOCSegmentationDataset(items, transform=tf, seed=42, is_train=True)
+
+    dl_w0 = build_train_dataloader(ds, batch_size=2, num_workers=0, seed=42, epoch=0)
+    assert dl_w0.timeout == 0
+    assert dl_w0.persistent_workers is False
+
+    # Passing a custom timeout when num_workers == 0 must still force timeout=0 (avoid ValueError)
+    dl_w0_custom = build_train_dataloader(
+        ds, batch_size=2, num_workers=0, seed=42, epoch=0, timeout=15
+    )
+    assert dl_w0_custom.timeout == 0
+
+    dl_w2 = build_train_dataloader(ds, batch_size=2, num_workers=2, seed=42, epoch=0)
+    assert dl_w2.timeout == 600
+    assert dl_w2.persistent_workers is False
+
+    dl_w2_custom = build_train_dataloader(
+        ds, batch_size=2, num_workers=2, seed=42, epoch=0, timeout=12
+    )
+    assert dl_w2_custom.timeout == 12

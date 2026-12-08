@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import cv2
 import numpy as np
 import torch
 from torch.optim.lr_scheduler import LambdaLR
@@ -178,6 +179,7 @@ def train_run(
     hf_repo_id: str | None = None,
     sync_every_epochs: int = 4,
     sync_every_minutes: float = 30.0,
+    dataloader_timeout: float | None = None,
     _override_batch_size: int | None = None,
     _override_loss_fn: Any = None,
     _max_nan_rollbacks: int = 5,
@@ -186,6 +188,8 @@ def train_run(
 ) -> dict[str, Any]:
     """Execute training for a single run_id with D4/D6/D9/D11 fault tolerance."""
     session_start = time.monotonic()
+    cv2.setNumThreads(0)
+    cv2.ocl.setUseOpenCL(False)
     run_cfg = resolve_run(run_id, runs_path=runs_path)
 
     epochs = run_cfg.get("epochs")
@@ -416,6 +420,7 @@ def train_run(
                 epoch=epoch,
                 rollback_count=nan_rollbacks,
                 drop_last=drop_last,
+                timeout=dataloader_timeout,
             )
 
             consecutive_nan = 0
@@ -630,6 +635,7 @@ def train_run(
             {"status": "failed", "elapsed_wall_sec": total_wall},
             artifacts_dir=art_dir,
         )
+        sync_mgr.sync_state_async(run_dir / "state.json", repo_id=hf_repo_id, run_id=run_id)
         sync_mgr.finalize_and_join(squash=False)
         raise
 
@@ -645,7 +651,6 @@ def train_run(
         }
 
     total_wall = prior_elapsed_sec + (time.monotonic() - session_start)
-    sync_mgr.sync_snapshot_async(last_pt_path, repo_id=hf_repo_id, run_id=run_id)
     update_state(
         run_id,
         {
@@ -658,6 +663,7 @@ def train_run(
         },
         artifacts_dir=art_dir,
     )
+    sync_mgr.sync_snapshot_async(last_pt_path, repo_id=hf_repo_id, run_id=run_id)
     sync_mgr.finalize_and_join(squash=True)
     return {
         "run_id": run_id,
@@ -685,6 +691,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--allow-batch4-fallback", action="store_true")
     parser.add_argument("--allow-sbd-control-fallback", action="store_true")
     parser.add_argument("--num-workers", type=int, default=0)
+    parser.add_argument("--dataloader-timeout", type=float, default=None)
     parser.add_argument("--device", type=str, default=None)
     parser.add_argument("--hf-repo-id", type=str, default=os.environ.get("HF_SYNC_REPO_ID"))
     return parser.parse_args(argv)
@@ -707,6 +714,7 @@ def main(argv: list[str] | None = None) -> int:
             allow_batch4_fallback=args.allow_batch4_fallback,
             allow_sbd_control_fallback=args.allow_sbd_control_fallback,
             num_workers=args.num_workers,
+            dataloader_timeout=args.dataloader_timeout,
             device=args.device,
             hf_repo_id=args.hf_repo_id,
         )
