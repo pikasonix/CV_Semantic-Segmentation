@@ -159,7 +159,10 @@
       "decoder_lr": 0.0006,
       "conditional": true,
       "compare_to": "bm_segformer_b2_s1",
-      "parent_run_id": null
+      "parent_run_id": null,
+      "loss_type": "ce_dice",
+      "aug_mode": "full",
+      "img_size": 512
     },
     {
       "run_id": "bm_segformer_b2_s2",
