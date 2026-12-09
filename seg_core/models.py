@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import warnings
 from pathlib import Path
 from typing import Any
@@ -158,7 +159,13 @@ def build_model(
             if not enc_path.exists():
                 raise FileNotFoundError(f"Missing local smp encoder weights: {enc_path}")
             enc_sd = torch.load(enc_path, map_location="cpu", weights_only=True)
-            model.encoder.load_state_dict(enc_sd, strict=True)
+            sig = inspect.signature(model.encoder.load_state_dict)
+            if "strict" in sig.parameters or any(
+                p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+            ):
+                model.encoder.load_state_dict(enc_sd, strict=True)
+            else:
+                model.encoder.load_state_dict(enc_sd)
     else:
         raise ValueError(f"Unknown model_name '{model_name}'")
 
