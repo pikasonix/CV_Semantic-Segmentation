@@ -1,0 +1,126 @@
+{
+  "base_3seed": {
+    "run_ids": [
+      "ab_b0_base_s1",
+      "ab_b0_base_s2",
+      "ab_b0_base_s3"
+    ],
+    "mious": {
+      "ab_b0_base_s1": 0.7453283678393096,
+      "ab_b0_base_s2": 0.7420765928022708,
+      "ab_b0_base_s3": 0.7391548105246571
+    },
+    "mean": 0.7421865903887458,
+    "range": 0.006173557314652411
+  },
+  "ablations": [
+    {
+      "run_id": "ab_b0_loss_ce",
+      "factor": "loss",
+      "field": "loss_type",
+      "value": "ce",
+      "miou": 0.7430607478899464,
+      "delta_vs_s1": -0.0022676199493631977,
+      "ci95": {
+        "mean_delta": -0.002725508193729975,
+        "ci_low_2_5": -0.011561107946548198,
+        "ci_high_97_5": 0.006440536692893921,
+        "excludes_zero": false
+      },
+      "delta_vs_3seed_mean": 0.0008741575012005676,
+      "seed3_range": 0.006173557314652411,
+      "cond1_ci_positive": false,
+      "cond2_beats_3seed_range": false,
+      "passed_gate": false
+    },
+    {
+      "run_id": "ab_b0_loss_focal_dice",
+      "factor": "loss",
+      "field": "loss_type",
+      "value": "focal_dice",
+      "miou": 0.7481037439353996,
+      "delta_vs_s1": 0.002775376096090021,
+      "ci95": {
+        "mean_delta": 0.0029479479677583,
+        "ci_low_2_5": -0.002799060179669285,
+        "ci_high_97_5": 0.009443151586053565,
+        "excludes_zero": false
+      },
+      "delta_vs_3seed_mean": 0.005917153546653786,
+      "seed3_range": 0.006173557314652411,
+      "cond1_ci_positive": false,
+      "cond2_beats_3seed_range": false,
+      "passed_gate": false
+    },
+    {
+      "run_id": "ab_b0_aug_basic",
+      "factor": "aug",
+      "field": "aug_mode",
+      "value": "basic",
+      "miou": 0.7334889993267384,
+      "delta_vs_s1": -0.011839368512571169,
+      "ci95": {
+        "mean_delta": -0.011820282659966045,
+        "ci_low_2_5": -0.028387562787401184,
+        "ci_high_97_5": 0.003759222450584093,
+        "excludes_zero": false
+      },
+      "delta_vs_3seed_mean": -0.008697591062007404,
+      "seed3_range": 0.006173557314652411,
+      "cond1_ci_positive": false,
+      "cond2_beats_3seed_range": false,
+      "passed_gate": false
+    },
+    {
+      "run_id": "ab_b0_res_256",
+      "factor": "res",
+      "field": "img_size",
+      "value": 256,
+      "miou": 0.7010609108008351,
+      "delta_vs_s1": -0.044267457038474456,
+      "ci95": {
+        "mean_delta": -0.04475099088477242,
+        "ci_low_2_5": -0.060612134935551815,
+        "ci_high_97_5": -0.02886206307341453,
+        "excludes_zero": true
+      },
+      "delta_vs_3seed_mean": -0.04112567958791069,
+      "seed3_range": 0.006173557314652411,
+      "cond1_ci_positive": false,
+      "cond2_beats_3seed_range": false,
+      "passed_gate": false
+    },
+    {
+      "run_id": "ab_b0_res_384",
+      "factor": "res",
+      "field": "img_size",
+      "value": 384,
+      "miou": 0.7345069267303711,
+      "delta_vs_s1": -0.010821441108938457,
+      "ci95": {
+        "mean_delta": -0.010881708861665264,
+        "ci_low_2_5": -0.02334181370985957,
+        "ci_high_97_5": 0.0021154160677341743,
+        "excludes_zero": false
+      },
+      "delta_vs_3seed_mean": -0.007679663658374691,
+      "seed3_range": 0.006173557314652411,
+      "cond1_ci_positive": false,
+      "cond2_beats_3seed_range": false,
+      "passed_gate": false
+    }
+  ],
+  "selected_by_factor": {
+    "loss": null,
+    "aug": null,
+    "res": null
+  },
+  "recipe": {
+    "loss_type": "ce_dice",
+    "aug_mode": "full",
+    "img_size": 512
+  },
+  "use_best_recipe": false,
+  "reason": "No ablation variant passed both D12 gate conditions (95% paired CI > 0 vs s1 and delta vs 3-seed mean > 3-seed range).",
+  "next_action": "skip_bm_segformer_b2_best_recipe"
+}

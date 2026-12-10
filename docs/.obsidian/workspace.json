@@ -41,12 +41,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Research/A. Bài toán.md",
+                "file": "Research/Y. Note.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "A. Bài toán"
+              "title": "Y. Note"
             }
           },
           {
@@ -78,7 +78,7 @@
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -245,12 +245,13 @@
       "bases:Create new base": false
     }
   },
-  "active": "5b84ec5357e10e10",
+  "active": "a2a9948098223c1a",
   "lastOpenFiles": [
     "Research/A. Bài toán.md",
+    "Untitled.md",
+    "Research/Y. Note.md",
     "Research/D. Phương án đề xuất.md",
     "Research/B. Model.md",
-    "Research/Y. Note.md",
     "Research/C. Dataset.md",
     "Research/E. Triển khai ứng dụng - Demo.md",
     "Research/F. Schedule.md",

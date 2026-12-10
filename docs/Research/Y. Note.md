@@ -2,6 +2,43 @@ https://www.kaggle.com/datasets/pikasonix/voc-seg-pretrained-encoders/settings
 Vào trang Dataset vừa tạo → tab **Settings** → mục **Sharing** → thêm tài khoản Kaggle của thành viên còn lại với quyền **Viewer**.
 
 
+### Ghi nhận nhanh cho báo cáo từ kết quả Gate
+Giải thích: lý do không chạy `bm_segformer_b2_best_recipe` https://gemini.google.com/app/c623863c1686186e
+
+- **Công thức mặc định (`ce_dice`, `full`, `512`) giữ vững vị trí tốt nhất:** `ab_b0_loss_focal_dice` tuy nhỉnh hơn về điểm số thô (`0.7481` so với `0.7453` của `s1`), nhưng trượt cả hai điều kiện D12—CI 95% ghép cặp `[-0.0028, +0.0094]` chứa `0` và $\Delta$ so với trung bình 3 seed (`+0.0059`) vẫn nhỏ hơn biên độ nhiễu seed (`0.0062`).
+    
+- **Độ phân giải 512 tạo khác biệt có ý nghĩa thống kê:** hạ xuống `256` giảm sâu `-4.43` điểm phần trăm (`CI 95%: [-0.0606, -0.0289]`, tách hẳn khỏi `0`), còn `384` và `aug_basic` đều giảm khoảng `1.1` điểm phần trăm so với bản chuẩn.
+
+
+
+### Lỗi treo Kaggle
+Phiên huấn luyện bị treo đủ 6 tiếng (làm lãng phí hơn 3.3 tiếng quota GPU nhàn rỗi) là do hiệu ứng domino từ **3 mắt xích**: tiến trình trên **GPU 0** bị kẹt cứng giữa chừng, cơ chế tự ngắt giờ của `train.py` không thể kích hoạt, và script tổng `launch_dual_t4.py` chờ vô thời hạn.
+
+### 1. Diễn biến thực tế trên 2 GPU
+
+Hai tiến trình huấn luyện chạy độc lập trên 2 card T4 trong cùng một container Kaggle:
+
+- **GPU 1 (`ab_b0_loss_focal_dice`):** Hoạt động hoàn hảo, chạy đủ 30 epoch trong **2.65 giờ**, sau đó nén log/checkpoint đẩy lên Hugging Face và tự thoát sạch sẽ.
+    
+- **GPU 0 (`ab_b0_loss_ce`):** Chạy trơn tru qua 8 epoch đầu tiên trong **34.7 phút**, nhưng vừa bước vào epoch 9 thì rơi vào trạng thái **deadlock** (tiến trình không báo lỗi crash mà đứng im hoàn toàn — thường do worker của PyTorch `DataLoader` bị kẹt pipe/shared memory hoặc treo I/O khi đọc dữ liệu).
+    
+
+### 2. Tại sao cơ chế tự ngắt không cứu được phiên?
+
+- **`--max-wall-hours` bị vô hiệu hóa:** Tham số giới hạn thời gian chạy trong `train.py` chỉ được kiểm tra **ở cuối mỗi epoch**. Vì GPU 0 bị kẹt cứng _ngay bên trong_ epoch 9, code không bao giờ chạy tới cuối epoch để kiểm tra đồng hồ và tự thoát.
+    
+- **`launch_dual_t4.py` giữ container mở mãi:** Script điều phối này đợi **cả 2 tiến trình con** cùng kết thúc thì mới đóng phiên. Dù GPU 1 đã hoàn thành nhiệm vụ từ giờ thứ 2.65, `launch_dual_t4.py` vẫn đứng chờ GPU 0 vô thời hạn cho đến khi Kaggle cưỡng chế ngắt phiên ở mốc 6 tiếng.
+    
+
+### 3. Cách chặn triệt để cho lần chạy sau
+
+1. **Đặt timeout cứng ở tiến trình cha (`launch_dual_t4.py`):** Thay vì gọi `.wait()` vô hạn, hãy truyền giới hạn thời gian (ví dụ `timeout=5.5 * 3600` giây) vào `subprocess.wait(timeout=...)` hoặc dùng vòng lặp giám sát thời gian tổng để chủ động gọi `proc.kill()` khi quá giờ. _Xác minh:_ Chạy thử với timeout 60 giây trên `launch_dual_t4.py` để đảm bảo script tự hủy tiến trình con và thoát container đúng hạn.
+    
+2. **Kiểm tra `--max-wall-hours` theo từng batch:** Đưa điều kiện kiểm tra thời gian vào bên trong vòng lặp `for batch in train_loader:` (lưu checkpoint tạm rồi thoát) thay vì chỉ kiểm tra ở cuối epoch.
+    
+3. **Đặt `timeout` cho PyTorch `DataLoader`:** Nếu đang dùng `num_workers > 0`, hãy thêm `timeout=120` (giây) vào `DataLoader(...)` để PyTorch tự báo lỗi `RuntimeError` nếu worker đọc dữ liệu bị treo quá 2 phút, tránh tình trạng im lặng khóa chết cả GPU.
+---
+
 
 ---
 
