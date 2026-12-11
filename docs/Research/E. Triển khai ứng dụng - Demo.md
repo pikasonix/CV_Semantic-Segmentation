@@ -82,3 +82,99 @@ Các quy định hạ tầng miễn phí thay đổi thường xuyên, nên ki�
 - Giới hạn lượt chạy ZeroGPU (diễn đàn, thông tin gián tiếp, chưa có trong docs): https://discuss.huggingface.co/t/what-is-the-free-zerogpu-quota-for-1-space/178610
 - Kaggle Notebooks (chính sách quota GPU hàng tuần, thời lượng phiên tối đa 12 giờ, chạy nền Save & Run All): https://www.kaggle.com/docs/notebooks
 - Google Colaboratory FAQ (chính sách phân bổ tài nguyên động, thời gian chạy và giới hạn GPU miễn phí): https://research.google.com/colaboratory/faq.html
+
+
+---
+### Hướng dẫn sử dụng ứng dụng
+
+Chỉnh sửa nội dung demo
+1. Sau khi chỉnh sửa: Kiểm tra code và unit tests
+	```powershell
+	ruff check .
+	pytest -q tests/
+	```
+2. Nếu có chỉnh sửa Logic cần chạy thêm `parity_test.py`
+	chạy lại `scripts/parity_test.py` trên 20 ảnh `artifacts/parity_dev_20` (CPU FP32) để xác nhận vẫn đạt `100.0%` từng pixel.
+3. Đồng bộ lại `release_bundle/`
+	Chạy lại `export_release_bundle.py` để chép bản `app.py` (và `seg_core/` nếu có sửa) mới nhất vào `release_bundle/`
+	```powershell
+	python scripts/export_release_bundle.py `
+	  --artifacts-dir artifacts `
+	  --out-dir release_bundle `
+	  --static-dir static_space `
+	  --samples-dir assets/samples `
+	  --plots-dir artifacts/plots `
+	  --runs-path runs.json `
+	  --configs-dir configs
+	```
+4. Kiểm tra lại demo
+	Mở bản chạy từ `release_bundle` để soi kỹ giao diện mới và toàn bộ thao tác ở cả 2 thẻ trước khi đẩy: 
+	```powershell
+	$env:SEG_BUNDLE_DIR = "release_bundle"
+	$env:HF_HUB_OFFLINE = "1"
+	$env:TRANSFORMERS_OFFLINE = "1"
+	python app.py
+	```
+	- `http://127.0.0.1:7860`: kiểm tra Overlay + GT + Error Map + tách nền RGBA), 1 ảnh tải lên ngoài đời (> 1280 px) và Thẻ 2 so sánh nhiều mô hình
+5. Commit lên GitHub và Đẩy lên HF Space
+	- Cần xác nhận đã tắt demo gỡ cờ offline để tránh chặn bước upload lên Hugging Face
+		Cách tắt: `Ctrl` + `C` tiến trình web demo và chạy gỡ cờ offline
+		```powershell
+		Remove-Item Env:HF_HUB_OFFLINE, Env:TRANSFORMERS_OFFLINE, Env:SEG_BUNDLE_DIR -ErrorAction SilentlyContinue
+		```
+	- Push lên github
+	- Push lên HF: `pikasonix/voc-seg-release`
+		chạy lại script upload từ `release_bundle/` lên **HF Space ZeroGPU** (`pikasonix/voc-seg-demo`
+		```powershell
+		# 1. Thay đúng Space ID bạn đã tạo và Token có quyền Write
+		$env:HF_SPACE_ID = "pikasonix/voc-seg-demo"
+		$env:HF_SPACE_TOKEN = "hf_xxxxxxxx"
+		
+		# 2. Đóng gói mã nguồn sạch từ release_bundle/ và đẩy lên HF Space
+		@'
+		import os, shutil
+		from pathlib import Path
+		from huggingface_hub import HfApi
+		
+		space_id = os.environ["HF_SPACE_ID"].strip()
+		token = os.environ["HF_SPACE_TOKEN"].strip()
+		assert token and token != "hf_xxxxxxxx", "Hãy thay hf_xxxxxxxx bằng HF Token có quyền Write vào Space."
+		
+		bundle = Path("release_bundle")
+		assert (bundle / "app.py").is_file(), "Chưa thấy release_bundle/app.py — hãy chạy export_release_bundle.py trước."
+		
+		staging = Path("artifacts/_tmp_space_upload")
+		if staging.exists():
+		    shutil.rmtree(staging)
+		staging.mkdir(parents=True)
+		
+		# Chỉ lấy mã nguồn, cấu hình, mẫu ảnh và metadata (KHÔNG copy checkpoints/)
+		for rel in ["app.py", "benchmark.json", "locked_postprocess.json", "release_manifest.json"]:
+		    shutil.copy2(bundle / rel, staging / rel)
+		
+		for folder in ["seg_core", "configs", "samples"]:
+		    shutil.copytree(
+		        bundle / folder,
+		        staging / folder,
+		        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".gitkeep"),
+		    )
+		
+		# Đổi requirements-zerogpu.txt -> requirements.txt cho container ZeroGPU
+		shutil.copy2(bundle / "requirements-zerogpu.txt", staging / "requirements.txt")
+		
+		print("Files staged for Space:")
+		for p in sorted(staging.rglob("*")):
+		    if p.is_file():
+		        print(f"  {p.relative_to(staging).as_posix()} ({p.stat().st_size / 1024:.1f} KB)")
+		
+		api = HfApi(token=token)
+		api.upload_folder(
+		    folder_path=str(staging),
+		    repo_id=space_id,
+		    repo_type="space",
+		    commit_message="Update Gradio demo app on ZeroGPU Space",
+		)
+		shutil.rmtree(staging)
+		print(f"\nUPLOAD DONE -> https://huggingface.co/spaces/{space_id}")
+		'@ | python -
+		```

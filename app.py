@@ -1,5 +1,3 @@
-"""Gradio v3 two-tab demo with create_demo factory, HF release loader, and ZeroGPU fallback."""
-
 from __future__ import annotations
 
 import json
@@ -51,23 +49,23 @@ DEFAULT_BUNDLE_DIR = Path(os.getenv("SEG_BUNDLE_DIR", "."))
 DEFAULT_CONFIGS_DIR = Path("configs")
 
 SPEED_DISCLAIMER = (
-    "⚠️ **Lưu ý tốc độ:** Tốc độ chỉ mang tính tham khảo "
-    "(phụ thuộc thiết bị; số chính thức đo trên 1 GPU T4 cố định trong 1 phiên)."
+    "**Lưu ý:** Tốc độ dự kiến đo trên 1 GPU T4 cố định trong 1 phiên"
 )
 SCOPE_WARNING = (
-    "⚠️ **Cảnh báo phạm vi:** Mô hình chỉ nhận diện **20 lớp PASCAL VOC + nền**; "
-    "các vật thể ngoài danh sách (như laptop, cốc, điện thoại...) sẽ được gán vào nền."
+    "**Cảnh báo:** Model nhận diện **20 lớp PASCAL VOC** + vật thể ngoài danh sách sẽ được gán vào nền\n\n"
+    "- Phương tiện: `1:aeroplane`, `2:bicycle`, `4:boat`, `6:bus`, `7:car`, `14:motorbike`, `19:train`\n"
+    "- Động vật/con người: `3:bird`, `8:cat`, `10:cow`, `12:dog`, `13:horse`, `15:person`, `17:sheep`\n"
+    "- Đồ vật: `5:bottle`, `9:chair`, `11:diningtable`, `16:pottedplant`, `18:sofa`, `20:monitor`"
 )
 SAMPLE_NOTE = (
-    "ℹ️ **Ảnh mẫu chọn lọc:** bao gồm *ca tiêu biểu* hoặc "
-    "*ca thất bại chọn tự động theo IoU thấp nhất* — lưu ý: **mẫu không đại diện cho mIoU**."
+    "(**Ảnh mẫu chọn lọc:** ca tiêu biểu/thất bại chọn tự động theo IoU thấp nhất)"
 )
-NO_BENCHMARK_TEXT = "Chưa có số liệu chính thức — bản dựng thử nghiệm"
+NO_BENCHMARK_TEXT = "Chưa có số liệu chính thức - bản dựng thử nghiệm"
 
 
 @dataclass(frozen=True)
 class ModelSpec:
-    """Metadata describing a selectable demo model variant."""
+    """Metadata: demo model variant"""
 
     key: str
     label: str
@@ -141,7 +139,7 @@ ALL_MODEL_SPECS: dict[str, ModelSpec] = {
 
 
 def is_zerogpu_env() -> bool:
-    """Detect Hugging Face Spaces ZeroGPU runtime via official SPACES_ZERO_GPU env var."""
+    """Detect Hugging Face Spaces ZeroGPU runtime"""
     return os.getenv("SPACES_ZERO_GPU") == "1"
 
 
@@ -290,7 +288,7 @@ def discover_samples(bundle_dir: Path) -> list[dict[str, Any]]:
                         {
                             "id": sid,
                             "category": cat,
-                            "label": f"{tag} — {sid} (mẫu không đại diện cho mIoU)",
+                            "label": f"{tag} - {sid} (mẫu không đại diện cho mIoU)",
                             "image_path": img_p,
                             "mask_path": msk_p,
                             "miou": entry.get("miou"),
@@ -326,7 +324,7 @@ def discover_samples(bundle_dir: Path) -> list[dict[str, Any]]:
                             "id": sid,
                             "category": "failure",
                             "label": (
-                                f"Ca thất bại chọn tự động theo IoU thấp nhất — {sid} "
+                                f"Ca thất bại chọn tự động theo IoU thấp nhất - {sid} "
                                 "(mẫu không đại diện cho mIoU)"
                             ),
                             "image_path": img_p,
@@ -361,7 +359,7 @@ def discover_samples(bundle_dir: Path) -> list[dict[str, Any]]:
                     {
                         "id": sid,
                         "category": "typical",
-                        "label": f"Ca tiêu biểu — {sid} (mẫu không đại diện cho mIoU)",
+                        "label": f"Ca tiêu biểu - {sid} (mẫu không đại diện cho mIoU)",
                         "image_path": img_p,
                         "mask_path": msk_p,
                         "miou": None,
@@ -497,7 +495,7 @@ def run_single_inference(
 
 
 class DemoService:
-    """Stateful model/sample/benchmark manager powering Gradio Tab 1 and Tab 2."""
+    """Stateful model/sample/benchmark manager powering Gradio Tab 1 and Tab 2"""
 
     def __init__(
         self,
@@ -608,12 +606,12 @@ class DemoService:
         if was_resized:
             notice = (
                 f"Ảnh tải lên đã được xoay theo EXIF (nếu có) và thu nhỏ giữ tỉ lệ từ "
-                f"`{orig_size[0]}×{orig_size[1]}` xuống `{new_size[0]}×{new_size[1]}` "
+                f"`{orig_size[0]}x{orig_size[1]}` xuống `{new_size[0]}x{new_size[1]}` "
                 "(cạnh dài tối đa 1280 px)."
             )
         else:
             notice = (
-                f"Ảnh tải lên kích thước `{new_size[0]}×{new_size[1]}` (không cần thu nhỏ)."
+                f"Ảnh tải lên kích thước `{new_size[0]}x{new_size[1]}` (không cần thu nhỏ)."
             )
         return rgb_np, None, False, notice
 
@@ -687,7 +685,7 @@ class DemoService:
         bench_line = _lookup_benchmark_line(self.benchmark, spec)
 
         stats_md = (
-            f"### Thông số suy luận — {spec.label}\n"
+            f"### Thông số suy luận - {spec.label}\n"
             f"- **Model:** `{model_ms:.2f} ms` ({timing_note}) | "
             f"**Post-process:** `{post_ms:.2f} ms` | **FPS:** `{fps:.2f}`\n"
             f"- **Thiết bị:** `{device_str}` | **Precision:** `{precision_str}` | "
@@ -804,7 +802,7 @@ class DemoService:
             lbl_a = ALL_MODEL_SPECS[disagree_a].label
             lbl_b = ALL_MODEL_SPECS[disagree_b].label
             disagree_md = (
-                f"**Bản đồ bất đồng:** `{lbl_a}` vs `{lbl_b}` — "
+                f"**Bản đồ bất đồng:** `{lbl_a}` vs `{lbl_b}` - "
                 f"tỉ lệ pixel khác nhau: **{disagree_pct:.2f}%** (màu hồng đậm)."
             )
 
@@ -929,12 +927,12 @@ def create_demo(
             out["disagree_md"],
         )
 
-    with gr.Blocks(title="PASCAL VOC 2012 Semantic Segmentation Demo (v3)") as demo:
-        gr.Markdown("# PASCAL VOC 2012 Semantic Segmentation — Demo v3")
+    with gr.Blocks(title="PASCAL VOC 2012 Semantic Segmentation") as demo:
+        gr.Markdown("# PASCAL VOC 2012 Semantic Segmentation")
         gr.Markdown(SPEED_DISCLAIMER)
 
         with gr.Tabs():
-            with gr.Tab("Thẻ 1 — Phân vùng đơn mô hình & Tách nền"):
+            with gr.Tab("Thẻ 1 - Phân vùng đơn mô hình & Tách nền"):
                 with gr.Row():
                     with gr.Column(scale=1):
                         t1_image = gr.Image(
@@ -1047,7 +1045,7 @@ def create_demo(
                     ],
                 )
 
-            with gr.Tab("Thẻ 2 — So sánh song song đa mô hình"):
+            with gr.Tab("Thẻ 2 - So sánh song song đa mô hình"):
                 with gr.Row():
                     with gr.Column(scale=1):
                         t2_image = gr.Image(
@@ -1064,7 +1062,7 @@ def create_demo(
                             choices=model_choices,
                             value=default_tab2_models,
                             label=(
-                                "Chọn 3–4 mô hình so sánh "
+                                "Chọn 3-4 mô hình so sánh "
                                 "(dùng chung TTA & ngưỡng lọc CC với Thẻ 1)"
                             ),
                         )
@@ -1072,7 +1070,7 @@ def create_demo(
                             t2_dis_a = gr.Dropdown(
                                 choices=model_choices,
                                 value=default_tab2_models[0] if default_tab2_models else None,
-                                label="Bất đồng — Mô hình A",
+                                label="Bất đồng - Mô hình A",
                             )
                             t2_dis_b = gr.Dropdown(
                                 choices=model_choices,
@@ -1081,7 +1079,7 @@ def create_demo(
                                     if len(default_tab2_models) >= 2
                                     else None
                                 ),
-                                label="Bất đồng — Mô hình B",
+                                label="Bất đồng - Mô hình B",
                             )
                         t2_run_btn = gr.Button("So sánh đa mô hình", variant="primary")
 

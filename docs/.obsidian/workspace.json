@@ -41,12 +41,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Research/Y. Note.md",
-                "mode": "source",
+                "file": "Research/E. Triển khai ứng dụng - Demo.md",
+                "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Y. Note"
+              "title": "E. Triển khai ứng dụng - Demo"
             }
           },
           {
@@ -247,9 +247,9 @@
   },
   "active": "a2a9948098223c1a",
   "lastOpenFiles": [
+    "Research/Y. Note.md",
     "Research/A. Bài toán.md",
     "Untitled.md",
-    "Research/Y. Note.md",
     "Research/D. Phương án đề xuất.md",
     "Research/B. Model.md",
     "Research/C. Dataset.md",
