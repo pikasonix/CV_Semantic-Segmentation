@@ -1,0 +1,26 @@
+# Hugging Face Spaces ZeroGPU runtime dependencies (P4B.3)
+# Reference: Hugging Face Spaces ZeroGPU documentation
+# Space README.md frontmatter recommended:
+#   sdk: gradio
+#   sdk_version: 6.33.0  # [CẦN XÁC NHẬN] khớp gradio==6.33.0 trong requirements.txt hoặc phiên bản SDK Space hỗ trợ tại thời điểm deploy
+#   python_version: "3.12"  # ZeroGPU hỗ trợ 3.10 / 3.12 (khớp local Python 3.12.3)
+#   hardware: zerogpu
+
+# Runtime-managed packages on ZeroGPU:
+# Do NOT pin `spaces` manually in requirements.txt (injected automatically by ZeroGPU backend).
+# [CẦN XÁC NHẬN] `torch` / `torchvision`: ZeroGPU hỗ trợ >= 2.8.0 (đến 2.13.0 theo tài liệu tra cứu; local dùng 2.15.0+cpu).
+# Để trống để dùng bản CUDA pre-installed của image ZeroGPU, hoặc pin cụ thể một phiên bản nằm trong danh sách ZeroGPU hỗ trợ tại thời điểm deploy:
+# torch==2.11.0  # [CẦN XÁC NHẬN]
+# torchvision    # [CẦN XÁC NHẬN]
+# spaces         # [CẦN XÁC NHẬN] (auto-injected by ZeroGPU; chỉ cài nếu test ngoài Space)
+
+# Inference & UI packages (pinned to match verified requirements.txt)
+albumentations==2.0.8
+opencv-python-headless==5.1.0.95
+transformers==5.26.0
+segmentation-models-pytorch==0.6.0
+huggingface_hub==2.6.0
+pyyaml==6.0.4
+filelock==4.2.4
+scipy==1.18.1
+gradio==6.33.0

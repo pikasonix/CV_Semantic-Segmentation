@@ -76,6 +76,15 @@
 | :-- | :-- | :-- | :-- | :-- |
 | HF-T4x2 | Chống deadlock OpenCV/DataLoader, `daemon=True` & `join(timeout=180.0)` trong `hf_sync`, `HF_SYNC_SKIP_SQUASH=1` & `try/except` squash, sync kèm `state.json`, watchdog trong `launch_dual_t4.py` | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`72 passed, 2 warnings in 130.61s`) | Sửa `train.py`, `seg_core/dataset.py`, `seg_core/hf_sync.py`, `scripts/launch_dual_t4.py`, bổ sung 5 test hồi quy trong `tests/test_dataset.py`, `tests/test_fault_tolerance.py`, `tests/test_smoke_launch.py` |
 
+## Phase 4B: Parity Test, Release Bundle & ZeroGPU (Track B)
+
+| Task ID | Mô tả | Trạng thái | Lệnh test gần nhất & kết quả | Ghi chú |
+| :-- | :-- | :-- | :-- | :-- |
+| P4B.1 | `scripts/parity_test.py` | DONE | `pytest -q tests/test_parity.py` -> `3 passed in 26.70s` | Chặn `--split val` (`ValueError`), giải đường dẫn `splits.json` tương đối/tuyệt đối, đối chiếu `seg_core.evaluate` vs `app.run_single_inference` (`is_sample=True`), tiêu chuẩn FP32 (`100.0%` & `cm_exact_equal`) & FP16/cross-device (`>=99.9%` & `abs(delta_miou_pp)<0.1`), xuất `parity_report_<target_env>.json` |
+| P4B.2 | `scripts/export_release_bundle.py` | DONE | `pytest -q tests/test_parity.py` -> `3 passed in 26.70s` | Xuất `release_bundle/` sạch (chỉ `best.pt` các run `status == "done"`, chọn seed `val` tốt nhất ghi vào `release_manifest.json`, hậu kiểm cấm `last*.pt`/`*sync*`/cache), đồng bộ `samples/samples.json`, sinh `static_space/index.html` + 4 hình báo cáo + khung video dự phòng; cập nhật `.gitignore` thêm `static_space/` |
+| P4B.3 | `requirements-zerogpu.txt` | DONE | `ruff check .` (`All checks passed!`) | Đối chiếu tài liệu HF ZeroGPU (hỗ trợ `torch >= 2.8.0` đến `2.13.0`, Python `3.10`/`3.12`, không pin `spaces` do nền tảng tự inject); giữ `# [CẦN XÁC NHẬN]` cho pin `torch`/`torchvision`/`sdk_version` tại thời điểm deploy Space thật |
+| P4B.4 | `tests/test_parity.py` | DONE | `ruff check .` (`All checks passed!`) & `pytest -q tests/` (`75 passed, 2 warnings in 127.88s`) | 20 ảnh synthetic không vuông + `unet_r34` & `segformer_b0` nhiễu trọng số có kiểm soát (`>= 3` lớp dự đoán), kiểm tra `pixel_agreement_pct == 100.0`, `cm_exact_equal`, negative `--split val`, kiểm thử `export_release_bundle.py` + `app.create_demo(bundle_dir)` offline (`HF_HUB_OFFLINE=1`) |
+
 ## Danh sách [CẦN XÁC NHẬN]
 
-- Chưa có.
+- `requirements-zerogpu.txt` (P4B.3): Đối chiếu thực tế khi tạo Space ZeroGPU trên Hugging Face: xác nhận phiên bản `torch` / `torchvision` pre-installed của ZeroGPU container (tài liệu hiện hành hỗ trợ `torch >= 2.8.0` đến `2.13.0`, trong khi `.venv` local đang là `2.15.0+cpu`), không pin `spaces`, và cấu hình `sdk_version` / `python_version: "3.12"` trong `README.md` frontmatter của Space.

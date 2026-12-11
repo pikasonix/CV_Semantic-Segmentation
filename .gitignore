@@ -21,6 +21,7 @@ pretrained/
 data/
 voc_sbd/
 release_bundle/
+static_space/
 artifacts/runs/
 artifacts/smoke_report.json
 artifacts/*.png
