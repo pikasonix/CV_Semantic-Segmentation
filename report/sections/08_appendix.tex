@@ -1,0 +1,69 @@
+\chapter{Phụ lục: Tổng hợp 19 thực nghiệm và Hướng dẫn tái lập}
+\label{ch:appendix}
+
+\section{Bảng tổng hợp toàn bộ 19 lượt thực nghiệm (\texttt{runs\_merged.json})}
+\label{app:all_19_runs}
+
+Bảng~\ref{tab:all_19_runs} ghi nhận toàn bộ thông số cấu hình và kết quả của $19$ run đã thiết kế trong \texttt{runs.json}, kết hợp trạng thái thực thi từ \texttt{artifacts/runs\_merged.json} và điểm đánh giá từ \texttt{eval\_val/summary.json}. Toàn bộ $16$ run hoàn tất trên GPU NVIDIA Tesla T4 tiêu thụ tổng cộng $64{,}20$ giờ thời gian đồng hồ (\texttt{elapsed\_wall\_sec} $= 231.107{,}17$~giây), với $\texttt{nan\_rollbacks} = 0$, $\texttt{lr\_scale} = 1{,}0$ và $\texttt{recipe\_deviation} = \texttt{null}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng hợp chi tiết toàn bộ $19$ run trong hệ thống thực nghiệm (trích từ \texttt{artifacts/runs\_merged.json} và \texttt{eval\_val/summary.json}).}
+\label{tab:all_19_runs}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l c c c l r r r r@{}}
+\toprule
+\textbf{Run ID} & \textbf{Nhóm} & \textbf{Mô hình} & \textbf{Seed} & \textbf{Ep} & \textbf{LR (Enc/Dec)} & \textbf{Trạng thái} & \textbf{Dev mIoU} & \textbf{Val Raw} & \textbf{Val Post} & \textbf{Wall (giờ)} \\
+\midrule
+\texttt{bm\_unet\_r34\_s1} & \texttt{benchmark} & \texttt{unet\_r34} & $42$ & $40$ & $10^{-4}/10^{-3}$ & \texttt{done} & $73{,}23\%$ & $71{,}09\%$ & $71{,}93\%$ & $4{,}55$ \\
+\texttt{bm\_deeplabv3p\_r50\_s1} & \texttt{benchmark} & \texttt{deeplabv3plus\_r50} & $42$ & $40$ & $10^{-4}/10^{-3}$ & \texttt{done} & $78{,}01\%$ & $75{,}87\%$ & $76{,}50\%$ & $4{,}85$ \\
+\texttt{bm\_segformer\_b0\_s1} & \texttt{benchmark} & \texttt{segformer\_b0} & $42$ & $40$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $74{,}73\%$ & $73{,}75\%$ & $74{,}21\%$ & $3{,}56$ \\
+\texttt{bm\_segformer\_b2\_s1} & \texttt{benchmark} & \texttt{segformer\_b2} & $42$ & $40$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $82{,}81\%$ & $79{,}96\%$ & $80{,}39\%$ & $8{,}18$ \\
+\texttt{bm\_unet\_mit\_b2\_s1} & \texttt{benchmark} & \texttt{unet\_mit\_b2} & $42$ & $40$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $82{,}95\%$ & $80{,}08\%$ & $80{,}81\%$ & $6{,}55$ \\
+\midrule
+\texttt{ab\_b0\_base\_s1} & \texttt{ablation\_b0} & \texttt{segformer\_b0} & $42$ & $30$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $74{,}53\%$ & — & — & $3{,}11$ \\
+\texttt{ab\_b0\_base\_s2} & \texttt{ablation\_b0} & \texttt{segformer\_b0} & $43$ & $30$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $74{,}21\%$ & — & — & $3{,}06$ \\
+\texttt{ab\_b0\_base\_s3} & \texttt{ablation\_b0} & \texttt{segformer\_b0} & $44$ & $30$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $73{,}92\%$ & — & — & $2{,}76$ \\
+\texttt{ab\_b0\_loss\_ce} & \texttt{ablation\_b0} & \texttt{segformer\_b0} & $42$ & $30$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $74{,}31\%$ & — & — & $2{,}24$ \\
+\texttt{ab\_b0\_loss\_focal\_dice} & \texttt{ablation\_b0} & \texttt{segformer\_b0} & $42$ & $30$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $74{,}81\%$ & — & — & $2{,}65$ \\
+\texttt{ab\_b0\_aug\_basic} & \texttt{ablation\_b0} & \texttt{segformer\_b0} & $42$ & $30$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $73{,}35\%$ & — & — & $2{,}75$ \\
+\texttt{ab\_b0\_res\_256} & \texttt{ablation\_b0} & \texttt{segformer\_b0} & $42$ & $30$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $70{,}11\%$ & — & — & $1{,}22$ \\
+\texttt{ab\_b0\_res\_384} & \texttt{ablation\_b0} & \texttt{segformer\_b0} & $42$ & $30$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $73{,}45\%$ & — & — & $1{,}60$ \\
+\midrule
+\texttt{bm\_segformer\_b2\_best\_recipe} & \texttt{week1\_confirm} & \texttt{segformer\_b2} & $42$ & $40$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{skipped} & — & — & — & $0{,}00$ \\
+\midrule
+\texttt{bm\_segformer\_b2\_s2} & \texttt{week2} & \texttt{segformer\_b2} & $43$ & $40$ & $6{\cdot}10^{-5}/6{\cdot}10^{-4}$ & \texttt{done} & $82{,}72\%$ & $81{,}61\%$ & $82{,}03\%$ & $7{,}74$ \\
+\texttt{bm\_deeplabv3p\_r50\_s2} & \texttt{week2} & \texttt{deeplabv3plus\_r50} & $43$ & $40$ & $10^{-4}/10^{-3}$ & \texttt{done} & $77{,}93\%$ & $75{,}98\%$ & $77{,}13\%$ & $4{,}87$ \\
+\texttt{bm\_unet\_r34\_s2} & \texttt{week2} & \texttt{unet\_r34} & $43$ & $40$ & $10^{-4}/10^{-3}$ & \texttt{done} & $74{,}68\%$ & $72{,}20\%$ & $73{,}26\%$ & $4{,}51$ \\
+\texttt{ft2\_segformer\_b2\_voc\_mask} & \texttt{week2} & \texttt{segformer\_b2} & $42$ & $8$ & $6{\cdot}10^{-6}/6{\cdot}10^{-5}$ & \texttt{skipped} & — & — & — & $0{,}00$ \\
+\texttt{ft2\_segformer\_b2\_aug\_ctrl} & \texttt{week2} & \texttt{segformer\_b2} & $42$ & $8$ & $6{\cdot}10^{-6}/6{\cdot}10^{-5}$ & \texttt{skipped} & — & — & — & $0{,}00$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Tổng cộng: $19$ run thiết kế ($16$ \texttt{done}, $3$ \texttt{skipped})}} & $\mathbf{64{,}20}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Hướng dẫn tái lập môi trường và chạy Demo ngoại tuyến}
+\label{app:reproducibility}
+
+\paragraph{1. Kiểm tra mã nguồn và bộ kiểm thử tự động ($75$ test):}
+Cài đặt các gói được ghim phiên bản trong \texttt{requirements.txt} (cùng PyTorch tương thích phần cứng) và chạy kiểm định toàn bộ mã nguồn hoàn toàn ngoại tuyến:
+\begin{verbatim}
+ruff check .
+pytest -q tests/
+\end{verbatim}
+
+\paragraph{2. Kiểm chứng Pixel Parity và chạy ứng dụng Demo hoàn toàn ngoại tuyến:}
+Trên Windows PowerShell, sử dụng trực tiếp gói phát hành sạch \texttt{release\_bundle/} với biến môi trường tắt kết nối mạng:
+\begin{verbatim}
+$env:SEG_BUNDLE_DIR = "release_bundle"
+$env:HF_HUB_OFFLINE = "1"
+$env:TRANSFORMERS_OFFLINE = "1"
+python scripts/parity_test.py --split dev `
+  --data-dir artifacts/parity_dev_20 --bundle-dir release_bundle
+python app.py
+\end{verbatim}
+Ứng dụng Gradio khởi chạy tại \texttt{http://127.0.0.1:7860} và sử dụng hoàn toàn trọng số cùng cấu hình cục bộ trong \texttt{release\_bundle/}.

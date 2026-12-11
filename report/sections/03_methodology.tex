@@ -1,0 +1,116 @@
+\chapter{Kiến trúc mô hình và Thiết kế phương pháp}
+\label{ch:methodology}
+
+\section{Lý do lựa chọn 5 kiến trúc và Vai trò của nhánh tách biến}
+\label{sec:architectures}
+
+Để làm rõ bản chất sự chuyển dịch từ mạng tích chập (CNN) sang Vision Transformer phân cấp trong bài toán phân vùng ngữ nghĩa, hệ thống cài đặt thống nhất năm mô hình trong \texttt{seg\_core/models.py} và \texttt{configs/models.yaml} cho bài toán $21$ lớp (Bảng~\ref{tab:model_overview}).
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng quan $5$ kiến trúc mô hình được cài đặt và đối chứng trong đồ án.}
+\label{tab:model_overview}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}L{2.4cm}L{2.9cm}R{1.6cm}X@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Encoder} & \textbf{Decoder} & \textbf{Params} & \textbf{Vai trò đối chứng} \\
+\midrule
+U-Net (ResNet-34) & ResNet-34 & U-Net Skip Conv & $24{,}44\text{M}$ & Baseline CNN kinh điển (bảo toàn biên cục bộ) \\
+DeepLabv3+ (ResNet-50) & ResNet-50 ($\text{OS}=16$) & ASPP + Decoder $1/4$ & $26{,}68\text{M}$ & Baseline CNN mạnh với ngữ cảnh đa tỷ lệ \\
+SegFormer-B0 & MiT-B0 & All-MLP ($C_{\text{dec}}=256$) & $3{,}72\text{M}$ & Đại diện Transformer siêu nhẹ và thời gian thực \\
+SegFormer-B2 & MiT-B2 & All-MLP ($C_{\text{dec}}=768$) & $27{,}36\text{M}$ & Mô hình trọng tâm (cùng cỡ tham số DeepLabv3+) \\
+\textbf{U-Net (MiT-B2)} & \textbf{MiT-B2} & \textbf{U-Net Skip Conv} & $27{,}48\text{M}$ & \textbf{Nhánh tách biến:} giữ Encoder MiT-B2, đổi Decoder \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Cơ chế hoạt động và lý do chọn từng họ kiến trúc:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{U-Net (ResNet-34):} Sử dụng xương sống ResNet-34 tiền huấn luyện ImageNet kết hợp bộ giải mã đối xứng nối trực tiếp bản đồ đặc trưng qua từng cấp độ phân giải \cite{ronneberger2015unet, yakubovskiy2019smp}. Các kết nối tắt giúp tái tạo biên không gian tốt, nhưng trường tiếp nhận bị giới hạn bởi các nhân tích chập $3 \times 3$ cục bộ nên dễ nhầm lẫn ngữ cảnh khi vật thể bị che khuất hoặc nền phức tạp.
+    \item \textbf{DeepLabv3+ (ResNet-50, $\text{OS}=16$):} Thay các phép giảm mẫu cuối của ResNet-50 bằng tích chập giãn nở để giữ độ phân giải $1/16$ ($\text{OS}=16$), nối tiếp khối ASPP chạy song song các nhánh dilation $(6, 12, 18)$ và nhánh gộp trung bình toàn ảnh (\textit{Image Pooling}), sau đó kết hợp đặc trưng nông ở $1/4$ trước khi phóng đại \cite{chen2018encoder}. Đây là chuẩn đối chứng CNN hiện đại có số tham số ($26{,}68\text{M}$) tương đương trực tiếp với SegFormer-B2 ($27{,}36\text{M}$).
+    \item \textbf{SegFormer-B0 và SegFormer-B2:} Cài đặt theo cấu hình ngoại tuyến trong \texttt{configs/\allowbreak segformer\_b0/\allowbreak config.json} và \texttt{configs/\allowbreak segformer\_b2/\allowbreak config.json} (Quyết định D9): cả hai dùng $4$ tầng phân cấp với số đầu chú ý $[1, 2, 5, 8]$, tỷ lệ giảm chiều chuỗi $R = [8, 4, 2, 1]$, kích thước mảnh $[7, 3, 3, 3]$, bước sải $[4, 2, 2, 2]$ và tỷ lệ MLP $[4, 4, 4, 4]$. Khác biệt nằm ở chiều ẩn và độ sâu: B0 có $[32, 64, 160, 256]$, độ sâu $[2, 2, 2, 2]$, $C_{\text{dec}}=256$; B2 có $[64, 128, 320, 512]$, độ sâu $[3, 4, 6, 3]$, $C_{\text{dec}}=768$. Nhờ \textit{Overlapped Patch Merging} bảo toàn liên tục biên mảng, \textit{Efficient Self-Attention} giảm độ phức tạp từ $O(N^2)$ xuống $O(N^2/R)$ và khối \textit{Mix-FFN}:
+    \begin{equation}
+        \mathbf{x}_{\text{out}} = \text{MLP}\Big(\text{GELU}\big(\text{Conv}_{3\times 3}(\text{MLP}(\mathbf{x}_{\text{in}}))\big)\Big) + \mathbf{x}_{\text{in}},
+        \label{eq:mix_ffn}
+    \end{equation}
+    SegFormer loại bỏ hoàn toàn \textit{Positional Encoding} cố định mà vẫn mã hóa được vị trí không gian nhờ hiệu ứng \textit{zero-padding} của tích chập $3\times 3$, giúp thích ứng linh hoạt với kích thước ảnh đa dạng trên PASCAL VOC. Bộ giải mã All-MLP siêu nhẹ hợp nhất 4 tầng tại độ phân giải $H/4 \times W/4$ nhờ tầng sâu nhất của MiT đã mang trường tiếp nhận toàn cục.
+    \item \textbf{Nhánh tách biến có chủ đích - U-Net (MiT-B2):} Nếu chỉ so sánh \textit{DeepLabv3+ (R50)} với \textit{SegFormer-B2}, ta thay đổi đồng thời cả bộ mã hóa (ResNet-50 $\rightarrow$ MiT-B2) lẫn bộ giải mã (ASPP+Conv $\rightarrow$ All-MLP). Vì vậy, nhóm bổ sung \textit{U-Net (MiT-B2)} với cùng xương sống \texttt{mit\_b2} nhưng thay bộ giải mã bằng các tầng tích chập đa cấp của U-Net lên tới độ phân giải đầy đủ. Thiết kế này cho phép tách bạch trực tiếp xem sức mạnh chính xác đến từ biểu diễn đa tỷ lệ của xương sống MiT-B2 hay từ đầu giải mã All-MLP, đồng thời kiểm tra xem giải mã toàn phân giải của U-Net có giúp cải thiện biên vật thể hoặc giảm chi phí bộ nhớ/FLOPs so với All-MLP hay không. Lưu ý thận trọng về diễn giải: vì \textit{U-Net (MiT-B2)} và \textit{SegFormer-B2} vẫn khác nhau cả về độ phân giải xuất logits ($H$ so với $H/4$) lẫn cấu trúc/số tham số đầu giải mã, mọi khác biệt được phân tích gắn với toàn bộ tổ hợp bộ giải mã thay vì quy kết đơn giản.
+\end{itemize}
+
+\section{Hàm mất mát}
+\label{sec:loss_functions}
+
+Trên PASCAL VOC 2012, lớp nền \texttt{background} chiếm phần lớn tổng số điểm ảnh trong khi các lớp đối tượng nhỏ như \texttt{bottle}, \texttt{bird}, \texttt{chair} hay \texttt{pottedplant} xuất hiện với tỷ lệ rất thấp. Nếu chỉ dùng hàm Cross-Entropy (CE) tiêu chuẩn, gradient dễ bị chi phối bởi lớp nền đa số. Do đó, trong \texttt{seg\_core/losses.py} (Quyết định D3), nhóm cài đặt ba hàm mất mát đều tự động nội suy song tuyến \texttt{logits.float()} (FP32) về kích thước mặt nạ nhãn (với \texttt{align\_corners=False}) để đảm bảo an toàn số học dưới AMP FP16 và bỏ qua hoàn toàn các điểm ảnh biên \texttt{ignore\_index = 255}:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Cross-Entropy chuẩn (\texttt{ce}):}
+    \begin{equation}
+        \mathcal{L}_{\text{CE}} = -\frac{1}{|\mathcal{V}|} \sum_{i \in \mathcal{V}} \log p_{i, y_i},
+        \label{eq:ce_loss}
+    \end{equation}
+    trong đó $\mathcal{V} = \{i : y_i \neq 255\}$ là tập các điểm ảnh hợp lệ và $p_{i, c} = \text{softmax}(\mathbf{z}_i)_c$ tính trên tensor \texttt{float32}.
+    \item \textbf{Multi-class Soft Dice Loss (\texttt{soft\_dice\_loss}):} Đặt $\mathcal{C}_{\text{present}} = \{c \in \{0,\dots,20\} : \sum_{i \in \mathcal{V}} \mathbb{I}(y_i = c) > 0\}$ là tập các lớp thực sự có mặt trong nhãn hợp lệ của batch hiện tại, với $\epsilon = 10^{-6}$:
+    \begin{equation}
+        \mathcal{L}_{\text{Dice}} = 1 - \frac{1}{|\mathcal{C}_{\text{present}}|} \sum_{c \in \mathcal{C}_{\text{present}}} \frac{2 \sum_{i \in \mathcal{V}} p_{i,c}\, \mathbb{I}(y_i = c) + \epsilon}{\sum_{i \in \mathcal{V}} p_{i,c} + \sum_{i \in \mathcal{V}} \mathbb{I}(y_i = c) + \epsilon}.
+        \label{eq:dice_loss}
+    \end{equation}
+    Lý do chỉ trung bình trên $\mathcal{C}_{\text{present}}$ (và trả về $0$ nếu batch không có lớp hợp lệ nào) là để tránh làm nhiễu đạo hàm bởi các lớp vắng mặt hoàn toàn trong mini-batch \cite{milletari2016vnet}.
+    \item \textbf{Tổ hợp \texttt{ce\_dice} (cấu hình nền) và \texttt{focal\_dice} (ablation):}
+    \begin{align}
+        \mathcal{L}_{\text{CE+Dice}} &= \mathcal{L}_{\text{CE}} + \lambda\, \mathcal{L}_{\text{Dice}}, \qquad (\lambda = 0{,}5), \label{eq:ce_dice} \\
+        \mathcal{L}_{\text{Focal+Dice}} &= \frac{1}{|\mathcal{V}|} \sum_{i \in \mathcal{V}} (1 - p_{i, y_i})^{\gamma} (-\log p_{i, y_i}) + \lambda\, \mathcal{L}_{\text{Dice}}, \qquad (\gamma = 2{,}0,\, \lambda = 0{,}5). \label{eq:focal_dice}
+    \end{align}
+\end{enumerate}
+\paragraph{Lý do chọn \texttt{ce\_dice} làm nền và đối chứng với \texttt{ce}, \texttt{focal\_dice}:} Thành phần CE giữ hiệu chuẩn xác suất và độ ổn định gradient ở giai đoạn đầu huấn luyện, trong khi thành phần Soft Dice ($\lambda=0{,}5$) tối ưu trực tiếp độ chồng lấp vùng giao/hợp cho các lớp thiểu số. Hàm Focal ($\gamma=2{,}0$) \cite{lin2017focal} tập trung mạnh vào điểm ảnh khó, được đưa vào cụm Ablation B0 để kiểm chứng thực nghiệm xem việc tăng trọng số điểm ảnh khó có mang lại lợi ích vượt sai số ngẫu nhiên so với \texttt{ce\_dice} hay không. Hàm Lovász-Softmax \cite{berman2018lovasz} được loại bỏ vì chi phí tính toán cao hơn và không có run nào sử dụng.
+
+\section{Tiền xử lý, Tăng cường dữ liệu và Khởi tạo trọng số}
+\label{sec:transforms_init}
+
+\paragraph{Thống nhất pipeline bằng Albumentations (cấm \texttt{SegformerImageProcessor}).}
+Thay vì dùng bộ tiền xử lý mặc định của Hugging Face cho SegFormer và một pipeline khác cho các mô hình \texttt{smp} (dễ gây chuẩn hóa kép hoặc sai khác nội suy), toàn bộ $5$ mô hình dùng duy nhất thư viện \texttt{Albumentations 2.0.8} \cite{buslaev2020albumentations} trong \texttt{seg\_core/transforms.py} và chuẩn hóa theo thống kê ImageNet ($\mu = (0{,}485, 0{,}456, 0{,}406)$, $\sigma = (0{,}229, 0{,}224, 0{,}225)$). Khi đưa vào mô hình SegFormer, mã nguồn gọi thẳng \texttt{pixel\_values} qua lớp bọc \texttt{SegformerWrapper} (không truyền \texttt{labels}), bảo đảm $100\%$ đồng nhất giữa các họ kiến trúc.
+
+\paragraph{Hai chế độ Augmentation và các bẫy kỹ thuật đã xử lý:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Chế độ \texttt{full} (cấu hình nền, $S \in \{256, 384, 512\}$):} \texttt{LongestMaxSize($S$)} $\rightarrow$ \texttt{RandomScale(\allowbreak scale\_limit=(-0.5, 1.0))} $\rightarrow$ \texttt{PadIfNeeded($S, S$)} $\rightarrow$ \texttt{RandomCrop($S, S$)} $\rightarrow$ \texttt{HorizontalFlip($p=0{,}5$)} $\rightarrow$ biến đổi quang trắc chỉ trên ảnh RGB (\texttt{RandomBrightness\allowbreak Contrast($p=0{,}5$)}, \texttt{GaussianBlur(\allowbreak blur\_limit=(3,7), $p=0{,}3$)}) $\rightarrow$ \texttt{Normalize} $\rightarrow$ \texttt{ToTensorV2}. Lưu ý quan trọng: vì \texttt{RandomScale} trong Albumentations cộng thêm $1$ vào giới hạn, tham số \texttt{(-0.5, 1.0)} là bắt buộc để thu phóng đúng dải $[0{,}5\times, 2{,}0\times]$. Phép lật dọc (\texttt{VerticalFlip}) bị loại bỏ có chủ đích vì ảnh tự nhiên tuân theo tiên nghiệm trọng lực (trời ở trên, người/xe ở dưới).
+    \item \textbf{Chế độ \texttt{basic} (ablation):} Chỉ giữ \texttt{LongestMaxSize($S$)} $\rightarrow$ \texttt{PadIfNeeded($S, S$)} $\rightarrow$ \texttt{HorizontalFlip($p=0{,}5$)} $\rightarrow$ \texttt{Normalize} $\rightarrow$ \texttt{ToTensorV2} nhằm cô lập tác động của tăng cường tỷ lệ đa mức và quang trắc.
+    \item \textbf{Đệm giá trị \texttt{255} và tự kiểm tra sentinel lẻ:} Hàm \texttt{\_build\_pad\_if\_needed} tự động phát hiện chữ ký API để truyền \texttt{fill\_mask=255} (Albumentations 2.x) hoặc \texttt{mask\_value=255} (1.x) với \texttt{position='center'}, \texttt{border\_mode=\allowbreak cv2.BORDER\_CONSTANT} và \texttt{fill=0} cho ảnh. Để tránh lệch $1$~pixel giữa các phiên bản thư viện khi cắt bỏ phần đệm lúc suy luận, \texttt{build\_eval\_transform} thực thi kiểm tra ngay khi khởi tạo bằng mặt nạ sentinel kích thước lẻ $121 \times 199$ (\texttt{verify\_eval\_\allowbreak pad\_alignment}) nhằm xác nhận cấu trúc \texttt{PadMeta} khớp tuyệt đối với vùng đệm thực tế và toàn bộ pixel viền đệm đều bằng \texttt{255}.
+\end{itemize}
+
+\paragraph{Khởi tạo encoder ngoại tuyến chống đóng băng \texttt{decode\_head} (Quyết định D9).}
+Để tránh phụ thuộc mạng khi chạy trên Kaggle hoặc khi tái lập nhiều seed, bộ trọng số pretrained chỉ trích riêng phần encoder (\texttt{segformer.*} hoặc \texttt{encoder.*}) được lưu cục bộ trong \texttt{pretrained/}. Khi gọi \texttt{build\_model(..., init='local')}, \texttt{train.py} bắt buộc gọi \texttt{torch.manual\_seed(seed)} trước khi khởi tạo mô hình để đầu giải mã (\texttt{decode\_head} của SegFormer hoặc decoder của \texttt{smp}) được khởi tạo ngẫu nhiên đúng theo từng seed, đồng thời thực thi \texttt{assert} khẳng định danh sách khóa thiếu khi nạp encoder chỉ thuộc đúng tập \texttt{decode\_head.*}.
+
+\section{Chiến lược tối ưu hóa và Chịu lỗi khi huấn luyện}
+\label{sec:optimization}
+
+Toàn bộ các lượt huấn luyện trong \texttt{train.py} sử dụng bộ tối ưu \textbf{AdamW} \cite{loshchilov2019decoupled} ($\beta_1 = 0{,}9,\, \beta_2 = 0{,}999,\, \text{weight\_decay} = 0{,}01$) kết hợp phân tách nhóm tham số rời nhau hoàn toàn (\texttt{get\_param\_groups}):
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Tốc độ học phân tầng (\textit{Differential Learning Rate}):} Đầu giải mã khởi tạo ngẫu nhiên được gán tốc độ học cao gấp $10\times$ xương sống đã tiền huấn luyện trên ImageNet: họ MiT dùng $6\times 10^{-5}$ / $6\times 10^{-4}$; họ ResNet dùng $1\times 10^{-4}$ / $1\times 10^{-3}$; các run tinh chỉnh $2$ giai đoạn \texttt{ft2\_*} được thiết kế dùng $6\times 10^{-6}$ / $6\times 10^{-5}$. Cơ chế này giúp đầu giải mã hội tụ nhanh mà không phá vỡ biểu diễn ngữ nghĩa đã học ở xương sống.
+    \item \textbf{Lịch học theo từng bước cập nhật (\texttt{LambdaLR}):} Lịch học kết hợp khởi động tuyến tính (\textit{Linear Warmup} trong $2$ epoch đầu, riêng \texttt{ft2\_*} là $1$ epoch) và suy giảm đa thức (\textit{Polynomial Decay}, $p = 1{,}0$) ở mọi bước tối ưu hóa:
+    \begin{equation}
+        \eta_t = \eta_0 \cdot \text{lr\_scale} \cdot
+        \begin{cases}
+            \dfrac{t + 1}{T_{\text{warmup}}}, & t < T_{\text{warmup}}, \\[8pt]
+            \max\!\left(0,\, \left(1 - \dfrac{t - T_{\text{warmup}}}{\max(1,\, T_{\text{total}} - T_{\text{warmup}})}\right)^{p}\right), & t \ge T_{\text{warmup}}.
+        \end{cases}
+        \label{eq:poly_lr}
+    \end{equation}
+    Hàm \texttt{scheduler.step()} chỉ được gọi khi \texttt{GradScaler} thực sự cập nhật trọng số (\texttt{scaler.get\_scale() >= old\_scale}).
+    \item \textbf{Tích lũy gradient, bảo vệ BatchNorm và AMP FP16:} Để giữ kích thước lô hiệu dụng $16$ trong giới hạn $16$~GB VRAM của Tesla T4, mô hình chạy với \texttt{batch\_size = 8}, \texttt{accum\_steps = 2} dưới độ chính xác hỗn hợp FP16 (\texttt{torch.amp.autocast(\allowbreak 'cuda', dtype=torch.float16)}). Vì cả \texttt{SegformerDecodeHead} lẫn bộ giải mã của \texttt{smp} đều dùng \texttt{BatchNorm2d}, \texttt{train.py} chặn cứng \texttt{batch\_size >= 8} (chỉ cho phép \texttt{--allow-batch4-fallback} sang $4\times 4$ đối với SegFormer và bắt buộc ghi vào \texttt{recipe\_deviation}). Trước mỗi lần cập nhật đều gọi \texttt{scaler.unscale\_(optimizer)} rồi cắt chuẩn gradient tối đa $1{,}0$.
+    \item \textbf{Tự động khôi phục khi gặp NaN và Tái lập theo SeedSequence (Quyết định D4, D11):} Nếu loss không hữu hạn liên tiếp $\texttt{nan\_patience} = 3$ bước, hệ thống khôi phục về \texttt{last.pt} (được ghi từ trước bước 0), giảm $\texttt{lr\_scale} \leftarrow 0{,}5 \times \text{lr\_scale}$, tăng \texttt{nan\_rollbacks} và khởi động lại epoch hiện tại với thứ tự batch và seed augmentation mới sinh từ \texttt{SeedSequence([seed, epoch, idx, rollback\_count])} (cấm \texttt{persistent\_\allowbreak workers=True}). Giới hạn tối đa $5$ lần rollback; ngoài ra hệ thống ghi checkpoint nguyên tử (\texttt{.tmp} $\rightarrow$ \texttt{os.fsync} $\rightarrow$ \texttt{os.replace}), đồng bộ nền lên Hugging Face Hub và tự dừng an toàn trước mốc $11{,}0$ giờ để nối phiên không mất quá $1$ epoch.
+\end{itemize}
+
+\section{Quy trình suy luận và Hậu xử lý}
+\label{sec:postprocess}
+
+Trong \texttt{seg\_core/inference.py}, hàm \texttt{predict\_probs\_with\_raw} thực hiện duy nhất một vòng suy luận trên ảnh gốc cho mỗi bước đánh giá:
+\begin{enumerate}[leftmargin=1.5em]
+    \item Ảnh gốc qua biến đổi \texttt{LongestMaxSize($S$)} + đệm trung tâm $\rightarrow$ forward mô hình $\rightarrow$ nội suy song tuyến logits về $(S, S)$ nếu đầu ra ở $H/4$ $\rightarrow$ cắt bỏ vùng đệm theo \texttt{PadMeta} $\rightarrow$ nội suy song tuyến về kích thước ảnh gốc $(H_{\text{orig}}, W_{\text{orig}})$ $\rightarrow$ \texttt{softmax} ở FP32 tạo $\mathbf{P}_{\text{raw}} \in [0,1]^{21 \times H_{\text{orig}} \times W_{\text{orig}}}$.
+    \item Nếu bật \textbf{H-Flip TTA}, ảnh được lật ngang theo trục rộng, đi qua đúng quy trình trên, lật ngược bản đồ xác suất lại và lấy trung bình $\mathbf{P}_{\text{TTA}} = \frac{1}{2}(\mathbf{P}_{\text{raw}} + \mathbf{P}_{\text{flip}})$ trước khi lấy \texttt{argmax}. Tái sử dụng lượt xuôi gốc bảo đảm nhánh \texttt{raw} và \texttt{post} đồng nhất tuyệt đối và tiết kiệm $1/3$ chi phí tính toán.
+    \item \textbf{Lọc thành phần liên thông có bảo vệ lớp nhỏ (\texttt{filter\_connected\_components} trong \texttt{seg\_core/postprocess.py}):} Với từng lớp tiền cảnh $c \in \{1, \dots, 20\}$, tìm các thành phần $8$-liên thông bằng \texttt{cv2.connectedComponentsWithStats}. Bất kỳ cụm nào có diện tích nhỏ hơn ngưỡng tương đối:
+    \begin{equation}
+        A_{\min} = \frac{\texttt{min\_area\_pct}}{100} \times H_{\text{orig}} \times W_{\text{orig}}
+        \label{eq:min_pixels}
+    \end{equation}
+    không bị xóa cứng về lớp nền \texttt{0} (vì làm vậy sẽ tạo lỗ thủng giả bên trong vật thể khác), mà được \textbf{gán lại cho lớp có xác suất softmax cao thứ hai} tại từng điểm ảnh tương ứng (chốt quy tắc trước khi tune trên \texttt{dev}). Ngưỡng \texttt{min\_area\_pct} tính theo phần trăm diện tích ảnh giúp bất biến theo độ phân giải ảnh đầu vào, đồng thời quá trình chọn ngưỡng trên \texttt{dev} bắt buộc áp đặt điều kiện IoU của hai lớp vật thể nhỏ là \texttt{bird} và \texttt{bottle} không được giảm quá $0{,}5$ điểm phần trăm so với bản TTA gốc.
+\end{enumerate}

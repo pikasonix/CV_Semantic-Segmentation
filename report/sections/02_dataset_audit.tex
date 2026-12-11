@@ -1,0 +1,87 @@
+\chapter{Tập dữ liệu, Tiền xử lý và Kiểm toán chống rò rỉ}
+\label{ch:dataset_audit}
+
+\section{Lý do lựa chọn tập dữ liệu PASCAL VOC 2012 kết hợp SBD}
+\label{sec:dataset_choice}
+
+Việc lựa chọn tập dữ liệu chuẩn quyết định trực tiếp đến giá trị khoa học của phép đối chứng mô hình lẫn tính khả thi trong quỹ thời gian đồ án. Bảng~\ref{tab:dataset_comparison} tóm tắt quá trình cân nhắc giữa năm bộ dữ liệu phân vùng công khai phổ biến.
+
+\begin{table}[htbp]
+\centering
+\caption{Đối chiếu các tập dữ liệu phân vùng ngữ nghĩa công khai và lý do lựa chọn PASCAL VOC 2012 + SBD.}
+\label{tab:dataset_comparison}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}L{2.8cm}L{3.0cm}X@{}}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Quy mô chuẩn} & \textbf{Số lớp và Bản chất} & \textbf{Đánh giá và Lý do chọn / loại} \\
+\midrule
+\textbf{PASCAL VOC 2012 (+ SBD)} \cite{everingham2015pascal, hariharan2011semantic} & $10.582$ \texttt{trainaug} / $1.449$ \texttt{val} & $21$ lớp ($20$ vật thể đời thực + nền) kèm biên bỏ qua \texttt{255} & \textbf{ĐƯỢC CHỌN:} đủ lớn để fine-tune Transformer ổn định, vừa ngân sách T4, ảnh đời thường trực quan khi Demo, giàu bài toán xử lý mất cân bằng lớp và nhãn biên \texttt{255}. \\
+Oxford-IIIT Pet & $3.680$ trainval / $3.669$ test & Trimap $3$ lớp (thú, nền, biên lông) & Bị loại vì chỉ có $3$ lớp, không đủ thách thức phân biệt đa lớp ngữ nghĩa. \\
+CamVid & $367$ train / $101$ val / $233$ test & $11$ lớp giao thông đô thị & Bị loại vì quy mô quá nhỏ, phạm vi hẹp chỉ giới hạn ở camera hành trình. \\
+Kvasir-SEG & $1.000$ ảnh (chia $800/100/100$) & $2$ lớp nhị phân (polyp vs. nền) & Bị loại vì thuộc miền y sinh nội soi, kém trực quan với ảnh chụp đời thường trong Demo. \\
+Cityscapes / ADE20K / MS COCO \cite{cordts2016cityscapes, zhou2017scene, lin2014microsoft} & $2.975$ ($2048\times 1024$) / $20.210$ / $118.287$ & $19$ lớp giao thông / $150$ lớp / $80+91$ lớp & Bị loại vì kích thước ảnh hoặc số lượng ảnh/lớp quá lớn, dễ cạn quota GPU T4 miễn phí khi chạy benchmark đa kiến trúc và ablation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Cụ thể, tập PASCAL VOC 2012 gốc chỉ cung cấp $1.464$ ảnh huấn luyện có nhãn phân vùng (\texttt{SegmentationClass}) - quy mô quá nhỏ khiến các kiến trúc nhiều tham số như SegFormer-B2 ($27{,}36\text{M}$) dễ quá khớp. Kết hợp với bộ \textit{Semantic Boundaries Dataset} (SBD) \cite{hariharan2011semantic} qua danh sách \texttt{trainaug} chuẩn nâng tổng số ảnh huấn luyện khả dụng lên $10.582$ ảnh, tạo độ cân bằng tối ưu giữa độ đa dạng bối cảnh, chi phí tính toán trên NVIDIA Tesla T4 và tính trực quan khi kiểm thử ảnh thực tế trên ứng dụng Demo.
+
+\section{Chiến lược phân chia dữ liệu và Xử lý nhãn biên 255}
+\label{sec:split_strategy}
+
+Một sai lầm nghiêm trọng thường gặp khi thực nghiệm trên PASCAL VOC 2012 là vừa dùng $1.449$ ảnh \texttt{VOC val} để chọn checkpoint tốt nhất (\textit{early stopping}) và tinh chỉnh siêu tham số, vừa báo cáo kết quả cuối cùng trên chính tập này (vì tập \texttt{VOC test} $1.456$ ảnh bị ẩn nhãn hoàn toàn trên máy chủ chấm bài). Cách làm đó gây rò rỉ thông tin chọn mẫu (\textit{selection bias}) và thổi phồng điểm mIoU một cách thiếu trung thực.
+
+Ngoài ra, tập SBD gốc ($11.355$ ảnh) chứa một phần ảnh trùng lặp với \texttt{VOC val}. Do đó, trong script \texttt{scripts/prepare\_data.py}, nhóm triển khai quy trình tách tập bốn lớp kiểm soát chặt chẽ (Bảng~\ref{tab:dataset_splits}):
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Lọc danh sách \texttt{trainaug}:} Đọc \texttt{trainaug.txt} của SBD và loại bỏ bất kỳ định danh nào trùng với \texttt{val.txt} của VOC, bảo đảm chính xác $10.582$ ảnh \texttt{trainaug} và $1.449$ ảnh \texttt{val}.
+    \item \textbf{Tách phân tầng \texttt{internal dev} ($500$ ảnh, Quyết định D5):} Lọc từ $1.464$ ảnh \texttt{VOC train} gốc những ảnh mà mặt nạ \texttt{SegmentationClass} có chứa ít nhất một pixel biên \texttt{255}. Trên tập ứng viên này, thuật toán tham lam phân tầng tự viết (\texttt{select\_stratified\_dev}, ưu tiên các lớp hiếm nhất trước với \texttt{seed=42}) chọn ra đúng $500$ ảnh làm tập \texttt{internal dev}. Toàn bộ mặt nạ của \texttt{dev} và \texttt{val} bắt buộc đọc từ thư mục \texttt{SegmentationClass} gốc ở chế độ chỉ số bảng màu (\texttt{P}/\texttt{L}, tuyệt đối không chuyển sang RGB để tránh sai lệch mã lớp).
+    \item \textbf{Tập huấn luyện \texttt{train\_final} ($10.082$ ảnh):} Xác định bằng hiệu tập $\texttt{trainaug} \setminus \texttt{dev}$, sử dụng mặt nạ từ \texttt{SegmentationClassAug}.
+    \item \textbf{Bốn khẳng định cứng chống rò rỉ (\texttt{verify\_splits}):} Trước khi xuất \texttt{splits.json}, hệ thống bắt buộc vượt qua $4$ câu lệnh kiểm định (\texttt{assert}):
+    \begin{itemize}[leftmargin=1.5em]
+        \item $\texttt{trainaug} \cap \texttt{val} = \emptyset$ (không rò rỉ SBD sang tập đánh giá cuối);
+        \item $\texttt{dev} \cap \texttt{train\_final} = \emptyset$ (tập chọn model hoàn toàn độc lập với tập huấn luyện);
+        \item $\texttt{dev} \cap \texttt{val} = \emptyset$ (hai tập thẩm định không giao nhau);
+        \item $\forall m \in \texttt{dev\_masks}: \exists p \in m, \, p = 255$ (mọi mặt nạ \texttt{dev} đều giữ nguyên dải biên \texttt{void=255} chuẩn VOC, cho phép đo chính xác Trimap mIoU và tránh dùng nhầm mask SBD thô).
+    \end{itemize}
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Phân chia các tập dữ liệu và vai trò trong quy trình thực nghiệm chống rò rỉ.}
+\label{tab:dataset_splits}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}R{1.6cm}L{3.1cm}X@{}}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Số ảnh} & \textbf{Nguồn mặt nạ} & \textbf{Vai trò khóa cứng trong dự án} \\
+\midrule
+\texttt{train\_final} & $10.082$ & \texttt{SegmentationClassAug} & Huấn luyện toàn bộ các mô hình benchmark và ablation. \\
+\texttt{internal dev} & $500$ & \texttt{SegmentationClass} (VOC gốc, đủ \texttt{255}) & Chọn checkpoint \texttt{best.pt} mỗi epoch, chạy 8 run Ablation B0, xét cổng D12 và tinh chỉnh hậu xử lý (\texttt{locked\_postprocess.json}). \\
+\texttt{VOC val} & $1.449$ & \texttt{SegmentationClass} (VOC gốc) & Đánh giá chính thức \textbf{đúng 1 lượt duy nhất} qua cờ khóa \texttt{voc\_val\_evaluated} và tệp \texttt{.val\_in\_progress} (Quyết định D8). \\
+\texttt{voc\_train\_rem} & $964$ & So khớp VOC vs. Aug & Nhóm ảnh giao thoa ($\texttt{VOC train} \setminus \texttt{dev}$) dùng kiểm toán chất lượng nhãn cho nhánh tinh chỉnh 2 giai đoạn. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Bản chất nhãn biên \texttt{255} và quy ước kiểu dữ liệu (Quyết định D1).}
+Trong chuẩn PASCAL VOC 2012, vùng viền rộng khoảng $5$~pixel bao quanh ranh giới giữa đối tượng và nền (hoặc vùng không chắc chắn) được gán nhãn \texttt{255} (\textit{void / ignore}). Về mặt kỹ thuật, nhãn \texttt{255} được loại trừ hoàn toàn khỏi cả hàm mất mát (qua \texttt{ignore\_index = 255} trong Cross-Entropy và mặt nạ \texttt{targets != 255} trong Soft Dice) lẫn ma trận nhầm lẫn khi tính mIoU, nhưng lại chính là ``mốc chuẩn'' để giãn nở dải biên trong thước đo \textit{Trimap mIoU}. Ngoài ra, xuyên suốt bộ biến đổi \texttt{Albumentations}, mặt nạ được giữ ở kiểu \texttt{uint8} vì hàm nội suy của OpenCV (\texttt{cv2.resize} với \texttt{INTER\_NEAREST}) không hỗ trợ kiểu \texttt{int64}, và chỉ được ép sang \texttt{torch.long} sau bước \texttt{ToTensorV2} trong hàm \texttt{collate} của \texttt{DataLoader}.
+
+\section{Kiểm toán dữ liệu và Quyết định xử lý nhánh Fine-tune 2 giai đoạn}
+\label{sec:data_audit_ft2}
+
+Một giả thuyết phụ được nhóm đăng ký trước trong \texttt{plan.md} là \textit{Fine-tune 2 giai đoạn} (\texttt{ft2\_*}): sau khi huấn luyện $40$ epoch trên \texttt{train\_final} (mặt nạ mở rộng \texttt{SegmentationClassAug}, vốn theo tài liệu SBD thường có biên đa giác thô và thiếu dải \texttt{255}), tinh chỉnh tiếp $8$ epoch với tốc độ học giảm $10\times$ ($6\times 10^{-6}$ / $6\times 10^{-5}$) trên khoảng $964$ ảnh thuộc $\texttt{VOC train} \setminus \texttt{dev}$ dùng mặt nạ \texttt{SegmentationClass} chuẩn VOC để làm sắc nét biên vật thể, kèm một nhánh đối chứng dùng mặt nạ \texttt{SegmentationClassAug} trên cùng $964$ ảnh đó.
+
+Tuy nhiên, nhóm không mặc định giả định nguồn mask tải về từ các mirror Kaggle/HF chắc chắn khác nhau giữa hai thư mục. Trong \texttt{scripts/prepare\_data.py}, hàm \texttt{prepare\_data} thực hiện kiểm toán từng pixel (\textit{pixel-by-pixel audit}) trên đúng \texttt{voc\_train\_rem} ($\approx 964$ ảnh), đếm số mặt nạ chứa pixel \texttt{255} ở cả hai nguồn (\texttt{voc\_masks\_\allowbreak with\_255} so với \texttt{aug\_masks\_\allowbreak with\_255}) và tính tỷ lệ pixel sai khác trung bình (\texttt{mean\_pixel\_\allowbreak diff\_ratio}), xuất ra tệp \texttt{data\_audit\_\allowbreak report.json}. Quy tắc rẽ nhánh tự động quy định:
+\begin{itemize}[leftmargin=1.5em]
+    \item Chỉ kích hoạt \texttt{run\_both\_branches} khi \texttt{voc\_masks\_\allowbreak with\_255} $\neq$ \texttt{aug\_masks\_\allowbreak with\_255} hoặc \texttt{mean\_pixel\_\allowbreak diff\_ratio} $> 0{,}0$.
+    \item Nếu hai nguồn mặt nạ trên $964$ ảnh này hoàn toàn giống nhau (tức các bản phân phối \texttt{SegmentationClassAug} đóng gói sẵn đã hợp nhất mặt nạ gốc của VOC train), ghi \texttt{two\_stage\_\allowbreak finetune\_decision} $=$ \texttt{skip\_or\_\allowbreak switch\_sbd\_control}.
+\end{itemize}
+
+\paragraph{Lý do xử lý trạng thái \texttt{skipped} cho cặp run \texttt{ft2\_*}.}
+Khi triển khai trên dữ liệu thật tại Kaggle, báo cáo kiểm toán đã kích hoạt nhánh \texttt{skip\_or\_\allowbreak switch\_sbd\_control} (tệp \texttt{data\_audit\_\allowbreak report.json} nằm trong thư mục dữ liệu ngoài kho mã nguồn). Theo đúng cơ chế bảo vệ trong \texttt{train.py} (hàm \texttt{\_resolve\_\allowbreak train\_split\_key}):
+\begin{enumerate}[leftmargin=1.5em]
+    \item Trước hết, lệnh \texttt{scripts/resolve\_ft2\_parent.py} vẫn được chạy sau khi \texttt{bm\_segformer\_\allowbreak b2\_s1} và \texttt{bm\_segformer\_\allowbreak b2\_best\_recipe} hoàn tất bước xử lý trên \texttt{dev}, ghi kết quả vào \texttt{artifacts/\allowbreak ft2\_parent\_decision.json}: chọn cố định \texttt{selected\_\allowbreak parent\_run\_id} $=$ \texttt{bm\_segformer\_b2\_s1} (với \texttt{dev\_miou = 0.828143}, do \texttt{bm\_segformer\_\allowbreak b2\_best\_recipe} đã \texttt{skipped}).
+    \item Tiếp theo, khi khởi chạy hai run \texttt{ft2\_segformer\_\allowbreak b2\_voc\_mask} và \texttt{ft2\_segformer\_\allowbreak b2\_aug\_ctrl} mà không ép cờ dự phòng \texttt{--allow-sbd-control-fallback}, \texttt{train.py} tự động ghi nhận \texttt{status = skipped} (\texttt{last\_epoch = -1}, \texttt{elapsed\_wall\_sec = 0.0}) vào cả \texttt{state.json} lẫn \texttt{artifacts/\allowbreak runs\_merged.json} và \texttt{artifacts/\allowbreak benchmark.json}.
+\end{enumerate}
+Việc chủ động dừng hai run \texttt{ft2\_*} thay vì ``cố chạy cho đủ bảng'' là minh chứng cho kỷ luật nghiên cứu thực nghiệm: khi biến độc lập giả định (sự khác biệt chất lượng biên giữa mặt nạ VOC và mặt nạ Aug trên $964$ ảnh giao thoa) không tồn tại trong bộ dữ liệu thực tế, thí nghiệm đối chứng mất cơ sở khoa học và việc không tiêu tốn thêm giờ GPU là quyết định đúng đắn và minh bạch.

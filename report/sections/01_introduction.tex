@@ -1,0 +1,65 @@
+\chapter{Tổng quan bài toán và Cơ sở lý thuyết}
+\label{ch:introduction}
+
+\section{Đặt vấn đề và Định vị bài toán}
+\label{sec:problem_definition}
+
+Phân vùng ngữ nghĩa (\textit{Semantic Segmentation}) là bài toán gán nhãn dày đặc (\textit{dense prediction}) nhằm phân loại từng điểm ảnh (pixel) của ảnh đầu vào $\mathbf{I} \in \mathbb{R}^{H \times W \times 3}$ vào một trong $C$ lớp ngữ nghĩa rời rạc xác định trước:
+\begin{equation}
+    f_{\theta}: \mathbb{R}^{H \times W \times 3} \rightarrow \{0, 1, \dots, C - 1\}^{H \times W},
+    \label{eq:semantic_def}
+\end{equation}
+trong đó $C = 21$ trên bộ dữ liệu PASCAL VOC 2012 (gồm $20$ lớp đối tượng đời thực và lớp nền \texttt{background} mang chỉ số $0$) \cite{everingham2015pascal}. Khác với phân loại ảnh (\textit{Image Classification}) chỉ xuất một nhãn cho toàn khung hình hay phát hiện đối tượng (\textit{Object Detection}) chỉ ước lượng khung bao hình chữ nhật, phân vùng ngữ nghĩa đòi hỏi mô hình phải giải quyết đồng thời hai yêu cầu đối nghịch: (i) nắm bắt ngữ cảnh ngữ nghĩa tầm xa để nhận diện đúng bản chất vật thể dù bị che khuất hoặc biến thiên góc nhìn, và (ii) bảo toàn chi tiết không gian tần số cao để đường biên phân tách giữa vật thể và nền đạt độ sắc nét mức điểm ảnh.
+
+Để định vị chính xác phạm vi thực hiện trong đề bài môn Thị giác Máy tính, Bảng~\ref{tab:seg_taxonomy} đối chiếu bốn nhánh bài toán nhận thức thị giác phổ biến.
+
+\begin{table}[htbp]
+\centering
+\caption{Đối chiếu các bài toán thị giác máy tính và định vị phạm vi của Semantic Segmentation.}
+\label{tab:seg_taxonomy}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{2.7cm}X L{3.2cm}L{2.0cm}L{2.5cm}@{}}
+\toprule
+\textbf{Bài toán} & \textbf{Đầu ra và Đơn vị dự đoán} & \textbf{Xử lý vật thể cùng lớp chồng lấp} & \textbf{Vùng nền (\textit{stuff})} & \textbf{Thước đo chuẩn} \\
+\midrule
+Image Classification & $1$ vector xác suất toàn ảnh & Không định vị không gian & Không tách riêng & Top-1 / Top-5 Accuracy \\
+Object Detection & Tập khung bao $(x, y, w, h, c)$ & Tách từng hộp bao theo NMS / query & Bỏ qua vùng nền & mAP@[.50:.95] \\
+\textbf{Semantic Segmentation} & Nhãn lớp cho mọi pixel $(H \times W)$ & Không tách cá thể (hai người đứng cạnh gộp chung nhãn \texttt{person}) & Có (lớp nền hoặc chất liệu) & \textbf{mIoU}, mDice, PA \\
+Instance Segmentation & Mặt nạ nhị phân cho từng cá thể (\textit{things}) & Tách riêng từng cá thể theo RoI hoặc prototype & Không phân vùng nền & COCO Mask AP \\
+Panoptic Segmentation & Cặp $(c_i, \text{id}_i)$ phủ kín toàn ảnh & Tách cá thể cho \textit{things}, gộp cho \textit{stuff} & Có, không chồng lấp & Panoptic Quality ($\text{PQ} = \text{SQ} \times \text{RQ}$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Lý do chọn nhánh Semantic Segmentation thay vì Instance hay Panoptic Segmentation.}
+Trong khuôn khổ thực hành 2 tuần trên hạ tầng GPU miễn phí (NVIDIA Tesla T4 $15\text{-}16$~GB VRAM), nhóm chủ động chọn \textit{Semantic Segmentation} làm trọng tâm dựa trên ba căn cứ kỹ thuật:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Tính minh bạch và chiều sâu xử lý ảnh:} Toàn bộ chuỗi biến đổi từ nội suy ảnh/nhãn, giữ nguyên bảng màu chỉ số, xử lý nhãn biên \texttt{255} đến hậu xử lý Test-Time Augmentation (TTA) và lọc thành phần liên thông đều tác động trực tiếp lên từng điểm ảnh. Ngược lại, các mô hình Instance một giai đoạn như YOLO-seg dễ trở thành ``hộp đen'' phụ thuộc API đóng gói sẵn, còn Mask R-CNN \cite{he2017mask} gặp nút thắt ở lưới mặt nạ $28 \times 28$ làm mượt quá mức vật thể lớn và yêu cầu kích thước cạnh ngắn $800$~px khiến batch size bị ép nhỏ trên T4.
+    \item \textbf{Khả năng đối chứng kiến trúc sạch:} Semantic Segmentation cho phép đặt cùng lúc nhiều họ kiến trúc (CNN Encoder-Decoder, CNN Atrous/ASPP, Vision Transformer phân cấp) lên cùng một pipeline biến đổi, hàm mất mát và bộ đo lường để kiểm chứng giả thuyết về trường tiếp nhận (\textit{Effective Receptive Field} - ERF).
+    \item \textbf{Tính khả thi ngân sách GPU:} Các mô hình Panoptic hợp nhất như Mask2Former \cite{cheng2022masked} tiêu tốn khoảng $6$~GB VRAM mỗi ảnh ngay cả khi đã bật lấy mẫu điểm, hội tụ chậm và dễ quá khớp trên tập dữ liệu cỡ vừa, vượt quá độ ổn định cho phép của phiên chạy Kaggle/Colab miễn phí.
+\end{enumerate}
+
+\section{Tổng quan các phương pháp phân vùng ngữ nghĩa}
+\label{sec:literature_review}
+
+Quá trình phát triển của phân vùng ngữ nghĩa hiện đại là chuỗi khắc phục tuần tự hai nút thắt cố hữu: (1) thu hẹp độ phân giải không gian do các tầng gộp/sải bước liên tiếp và (2) giới hạn trường tiếp nhận cục bộ của phép tích chập chuẩn.
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Giai đoạn tiền học sâu và FCN (2015):} Trước học sâu, các phương pháp cổ điển (Otsu, Watershed, GrabCut, DenseCRF) phụ thuộc hoàn toàn vào đặc trưng màu sắc/kết cấu thủ công nên dễ sụp đổ trước biến thiên bối cảnh tự nhiên. \textit{Fully Convolutional Networks} (FCN) \cite{long2015fully} lần đầu thay thế toàn bộ các tầng kết nối đầy đủ (\textit{Fully Connected}) bằng tích chập $1 \times 1$, cho phép nhận ảnh kích thước bất kỳ và huấn luyện đầu-cuối pixel-sang-pixel (đạt $62{,}2\%$ mIoU trên VOC 2012 test ở bản CVPR 2015 và $67{,}2\%$ ở bản mở rộng TPAMI 2016). Tuy nhiên, việc phóng đại thô từ bản đồ đặc trưng độ phân giải thấp khiến ranh giới vật thể còn mờ.
+    \item \textbf{Kiến trúc Encoder-Decoder đối xứng - U-Net (2015):} Để khôi phục biên sắc nét, Ronneberger và cộng sự \cite{ronneberger2015unet} đề xuất U-Net kết nối trực tiếp (\textit{skip concatenation}) các bản đồ đặc trưng độ phân giải cao từ nhánh nén sang nhánh mở rộng tại mọi cấp độ. Trong hệ sinh thái PyTorch hiện đại (\texttt{segmentation\_models\_pytorch}) \cite{yakubovskiy2019smp}, nhánh nén được thay bằng các xương sống tiền huấn luyện ImageNet-1K như ResNet-34 \cite{he2016deep}. Dẫu bảo toàn tốt chi tiết biên, tích chập thuần túy của U-Net vẫn thiếu cơ chế tổng hợp ngữ cảnh tầm xa trên ảnh đa lớp phức tạp.
+    \item \textbf{Tích chập giãn nở và kim tự tháp đa tỷ lệ - DeepLabv3+ (2018):} Họ DeepLab \cite{chen2018deeplab, chen2017rethinking} giải quyết hiện tượng thu nhỏ bản đồ đặc trưng xuống $1/32$ bằng \textit{Atrous (Dilated) Convolution} duy trì \textit{output stride} ($\text{OS}=16$ hoặc $8$). Mô-đun \textit{Atrous Spatial Pyramid Pooling} (ASPP) thăm dò đồng thời nhiều tỷ lệ giãn nở $(6, 12, 18)$ kết hợp nhánh \textit{Global Average Pooling} toàn ảnh. Phiên bản DeepLabv3+ \cite{chen2018encoder} bổ sung bộ giải mã nối đặc trưng nông \texttt{Conv2} (nén về $48$ kênh) bằng \textit{Atrous Separable Convolution}, giúp nâng độ sắc nét biên và đạt tới $89{,}0\%$ mIoU trên VOC 2012 test khi tiền huấn luyện trên MS COCO + JFT-300M (hoặc khoảng $77{,}2\%$ ở các bản tái hiện PyTorch một GPU dùng ResNet-50 $\text{OS}=16$ chỉ từ ImageNet-1K).
+    \item \textbf{Vision Transformer phân cấp - SegFormer (2021):} Dù ASPP mở rộng trường tiếp nhận, bản chất CNN vẫn tập trung trọng số hiệu dụng vào vùng lân cận cục bộ. Xie và cộng sự \cite{xie2021segformer} thiết kế \textit{Mix Transformer} (MiT) xuất đặc trưng đa tỷ lệ ở $\{1/4, 1/8, 1/16, 1/32\}$ với ba cải tiến: \textit{Overlapped Patch Merging}, \textit{Efficient Self-Attention} giảm độ phức tạp chuỗi theo hệ số $R=(8,4,2,1)$, và \textit{Mix-FFN} loại bỏ hoàn toàn mã hóa vị trí cố định (\textit{Positional Encoding}) bằng tích chập $3 \times 3$ có \textit{zero-padding}. Nhờ tầng sâu nhất của MiT sở hữu trường tiếp nhận toàn cục thực thụ, SegFormer chỉ cần một bộ giải mã \textit{All-MLP} tối giản tại $H/4 \times W/4$ mà vẫn vượt trội các bộ giải mã nặng nề trên ADE20K và Cityscapes.
+    \item \textbf{Mô hình nền tảng gợi ý - SAM 1/2/3 (2023-2026):} Các mô hình nền tảng như Segment Anything (SAM) \cite{kirillov2023segment} giải xuất sắc bài toán phân đoạn \textit{zero-shot} theo gợi ý điểm/hộp, nhưng không tự gắn nhãn $21$ lớp đóng của VOC 2012 nếu không bổ sung đầu phân loại hoặc cơ chế adapter, nên phù hợp làm hướng mở rộng hơn là mô hình cốt lõi của bài toán lớp đóng.
+\end{itemize}
+
+\section{Mục tiêu, Câu hỏi nghiên cứu và Đóng góp của nhóm}
+\label{sec:objectives}
+
+Xuất phát từ khoảng trống thực nghiệm trên và yêu cầu của đề bài môn học, đồ án thiết lập bốn mục tiêu nghiên cứu cụ thể:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Đối chứng công bằng giữa CNN và Transformer phân cấp trên cùng giao thức:} Định lượng mức chênh lệch mIoU, độ sắc nét vùng biên (\textit{Trimap mIoU}), tốc độ suy luận (FPS) và đỉnh bộ nhớ (Peak VRAM) giữa \textit{U-Net (ResNet-34)}, \textit{DeepLabv3+ (ResNet-50)}, \textit{SegFormer-B0} và \textit{SegFormer-B2} khi loại bỏ mọi sai khác về dữ liệu, hàm mất mát hay lịch học.
+    \item \textbf{Tách biến đóng góp giữa Encoder và Decoder:} Bổ sung nhánh \textit{U-Net (MiT-B2)} sử dụng chung xương sống Transformer \texttt{mit\_b2} với \textit{SegFormer-B2} nhưng thay bộ giải mã \textit{All-MLP} ở $H/4$ bằng bộ giải mã tích chập đa tầng của U-Net để kiểm chứng tác động của bộ giải mã lên chất lượng phân vùng tổng thể, chất lượng biên và chi phí phần cứng.
+    \item \textbf{Xây dựng quy trình thực nghiệm chống rò rỉ và kiểm chứng thống kê chặt chẽ:} Tách \texttt{internal dev} để thực hiện toàn bộ Ablation (30 epoch trên SegFormer-B0), cổng phụ thuộc D12 (\textit{Dependency Gate}) và tinh chỉnh hậu xử lý (TTA + Connected Components kèm ràng buộc bảo vệ lớp nhỏ); giữ \texttt{VOC val} khóa cứng chỉ chấm một lần duy nhất và kiểm định bằng Bootstrap CI $95\%$ ghép cặp theo từng ảnh.
+    \item \textbf{Đóng gói triển khai Demo thực tế và kiểm chứng tương đương pixel:} Xây dựng ứng dụng Gradio hai thẻ (trên Hugging Face Spaces ZeroGPU và chế độ offline) sử dụng chung hoàn toàn lõi \texttt{seg\_core}, đạt $100{,}0\%$ \textit{Pixel Parity} so với bộ đánh giá chính thức.
+\end{enumerate}

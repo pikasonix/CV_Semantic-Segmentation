@@ -1,0 +1,277 @@
+\chapter{Kết quả thực nghiệm và Phân tích chuyên sâu}
+\label{ch:results_analysis}
+
+\noindent\textit{Quy ước trình bày:} Báo cáo tách bạch tuyệt đối giữa số liệu thẩm định nội bộ trên tập \textbf{\texttt{internal dev}} ($500$ ảnh, dùng cho Ablation, Cổng D12 và tinh chỉnh hậu xử lý) và số liệu đánh giá chính thức một lượt trên tập \textbf{\texttt{VOC val}} ($1.449$ ảnh).
+
+\section{Nghiên cứu cắt bỏ (Ablation Study) trên \texttt{internal dev}}
+\label{sec:ablation_dev}
+
+Tám lượt chạy thuộc cụm \texttt{ablation\_b0} được huấn luyện đồng bộ $30$ epoch trên kiến trúc \textit{SegFormer-B0} và đánh giá nhánh \texttt{raw} trên $500$ ảnh \texttt{internal dev} (Bảng~\ref{tab:ablation_b0}).
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả $8$ run Ablation trên \textit{SegFormer-B0} ($30$ epoch) đánh giá trên \textbf{\texttt{internal dev}} ($500$ ảnh, nhánh Raw).}
+\label{tab:ablation_b0}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c r c r r@{}}
+\toprule
+\textbf{Run ID} & \textbf{Loss} & \textbf{Aug} & \textbf{Size} & \textbf{mIoU} & \textbf{CI 95\% (dev)} & \textbf{$\Delta$ vs. \texttt{s1}} & \textbf{$\Delta$ vs. 3-seed} \\
+\midrule
+\texttt{ab\_b0\_base\_s1} (42) & \texttt{ce\_dice} & \texttt{full} & $512$ & $74{,}53\%$ & $[71{,}81, 76{,}71]$ & $0{,}00$ pp & $+0{,}31$ pp \\
+\texttt{ab\_b0\_base\_s2} (43) & \texttt{ce\_dice} & \texttt{full} & $512$ & $74{,}21\%$ & $[71{,}46, 76{,}64]$ & $-0{,}33$ pp & $-0{,}01$ pp \\
+\texttt{ab\_b0\_base\_s3} (44) & \texttt{ce\_dice} & \texttt{full} & $512$ & $73{,}92\%$ & $[70{,}94, 76{,}24]$ & $-0{,}62$ pp & $-0{,}30$ pp \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Tổng hợp 3 seed chuẩn (\texttt{s1/s2/s3}):}} & \multicolumn{4}{r@{}}{\textit{Trung bình $= 74{,}22\%$, $\text{std} = 0{,}31$ pp ($0{,}0031$), biên độ $= 0{,}62$ pp ($0{,}0062$)}} \\
+\midrule
+\texttt{ab\_b0\_loss\_ce} & \texttt{ce} & \texttt{full} & $512$ & $74{,}31\%$ & $[71{,}42, 76{,}46]$ & $-0{,}23$ pp & $+0{,}09$ pp \\
+\texttt{ab\_b0\_loss\_focal\_dice} & \texttt{focal\_dice} & \texttt{full} & $512$ & $\mathbf{74{,}81\%}$ & $[72{,}10, 76{,}88]$ & $+0{,}28$ pp & $+0{,}59$ pp \\
+\texttt{ab\_b0\_aug\_basic} & \texttt{ce\_dice} & \texttt{basic} & $512$ & $73{,}35\%$ & $[70{,}32, 75{,}93]$ & $-1{,}18$ pp & $-0{,}87$ pp \\
+\texttt{ab\_b0\_res\_256} & \texttt{ce\_dice} & \texttt{full} & $256$ & $70{,}11\%$ & $[67{,}30, 72{,}28]$ & $-4{,}43$ pp & $-4{,}11$ pp \\
+\texttt{ab\_b0\_res\_384} & \texttt{ce\_dice} & \texttt{full} & $384$ & $73{,}45\%$ & $[70{,}53, 75{,}81]$ & $-1{,}08$ pp & $-0{,}77$ pp \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Phân tích định lượng bốn trục biến thiên:}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Độ ổn định đa seed:} Ba seed chuẩn ($42, 43, 44$) đạt lần lượt $74{,}53\%$, $74{,}21\%$ và $73{,}92\%$ ($\text{trung bình} = 74{,}22\%$, độ lệch chuẩn $\text{std} = 0{,}31$~pp, biên độ $\max - \min = 0{,}62$~pp), cho thấy quy trình huấn luyện và khởi tạo \texttt{decode\_head} ổn định cao.
+    \item \textbf{Tác động của độ phân giải đầu vào:} Đây là yếu tố ảnh hưởng mạnh nhất. Hạ kích thước từ $512\times 512$ xuống $384\times 384$ làm giảm $-1{,}08$~pp ($73{,}45\%$), và hạ xuống $256\times 256$ gây sụt giảm nghiêm trọng tới $-4{,}43$~pp ($70{,}11\%$, với CI $95\%$ ghép cặp của $\Delta$ là $[-6{,}06, -2{,}89]$~pp — hoàn toàn âm và tách biệt $0$). Nguyên nhân là bản đồ logits của SegFormer chỉ có độ phân giải $H/4$ ($64\times 64$ ở đầu vào $256$), khiến các chi tiết nhỏ và đường biên mảnh bị suy hao không thể khôi phục khi nội suy lên kích thước gốc.
+    \item \textbf{Tác động của Tăng cường dữ liệu:} Chuyển từ \texttt{full} về \texttt{basic} (bỏ \texttt{RandomScale}, \texttt{RandomCrop} và nhiễu quang trắc) làm giảm $-1{,}18$~pp ($73{,}35\%$ so với $74{,}53\%$), chứng minh đa tỷ lệ và biến đổi sáng giúp tăng khả năng tổng quát hóa rõ rệt trên tập \texttt{dev}.
+    \item \textbf{Tác động của Hàm mất mát:} Dùng \texttt{ce} thuần đạt $74{,}31\%$ ($-0{,}23$~pp so với \texttt{s1}), trong khi \texttt{focal\_dice} đạt $74{,}81\%$ ($+0{,}28$~pp so với \texttt{s1} và $+0{,}59$~pp so với trung bình $3$ seed). Tuy nhiên, khi xét qua \textbf{Cổng phụ thuộc D12} (\texttt{artifacts/gate\_decision.json}, Bảng~\ref{tab:gate_d12}), ngay cả biến thể cao nhất là \texttt{focal\_dice} cũng không thỏa mãn \textbf{cả hai} điều kiện: khoảng tin cậy ghép cặp $95\%$ là $[-0{,}28, +0{,}94]$~pp (chứa $0$, điều kiện 1 không đạt) và mức tăng $+0{,}5917$~pp vẫn nhỏ hơn biên độ $3$ seed là $0{,}6174$~pp (điều kiện 2 không đạt). Do đó, \texttt{scripts/apply\_gate\_decision.py} giữ nguyên công thức nền (\texttt{ce\_dice}, \texttt{full}, $512$) và đánh trạng thái \texttt{skipped} cho \texttt{bm\_segformer\_b2\_best\_recipe} để không lãng phí tài nguyên cho một cải thiện chưa đủ ý nghĩa thống kê.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption[Kết quả kiểm định Cổng phụ thuộc D12 trên internal dev]{Kết quả kiểm định Cổng phụ thuộc D12 từ \texttt{artifacts/gate\_decision.json} trên \textbf{\texttt{internal dev}}.}
+\label{tab:gate_d12}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}X r c r c c@{}}
+\toprule
+\textbf{Biến thể Ablation} & \textbf{$\Delta$ vs. \texttt{s1}} & \textbf{Paired CI 95\% (pp)} & \textbf{$\Delta$ vs. 3-seed} & \textbf{ĐK 1} & \textbf{ĐK 2} \\
+\midrule
+\texttt{ab\_b0\_loss\_ce} & $-0{,}23$ pp & $[-1{,}16, +0{,}64]$ & $+0{,}09$ pp & Trượt & Trượt \\
+\texttt{ab\_b0\_loss\_focal\_dice} & $+0{,}28$ pp & $[-0{,}28, +0{,}94]$ & $+0{,}59$ pp & Trượt & Trượt \\
+\texttt{ab\_b0\_aug\_basic} & $-1{,}18$ pp & $[-2{,}84, +0{,}38]$ & $-0{,}87$ pp & Trượt & Trượt \\
+\texttt{ab\_b0\_res\_256} & $-4{,}43$ pp & $[-6{,}06, -2{,}89]$ & $-4{,}11$ pp & Trượt & Trượt \\
+\texttt{ab\_b0\_res\_384} & $-1{,}08$ pp & $[-2{,}33, +0{,}21]$ & $-0{,}77$ pp & Trượt & Trượt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tinh chỉnh và Khóa cứng Hậu xử lý trên \texttt{internal dev}}
+\label{sec:postprocess_tuning}
+
+Theo Quyết định D7, một cấu hình hậu xử lý duy nhất được tinh chỉnh bằng checkpoint \texttt{bm\_segformer\_b2\_s1} trên $500$ ảnh \texttt{internal dev} qua \texttt{scripts/tune\_postprocess.py} (cấm truyền \texttt{--split val}). Thử nghiệm DenseCRF (\texttt{pydensecrf}) không khả dụng trên môi trường mục tiêu (\texttt{enabled = false, available = false}). Bảng~\ref{tab:postprocess_dev} tổng hợp toàn bộ $6$ ứng viên từ \texttt{artifacts/locked\_postprocess.json}.
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả quét lưới $6$ cấu hình hậu xử lý bằng \texttt{bm\_segformer\_b2\_s1} trên \textbf{\texttt{internal dev}} ($500$ ảnh).}
+\label{tab:postprocess_dev}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r c@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{mIoU} & \textbf{\texttt{bird} IoU} & \textbf{\texttt{bottle} IoU} & \textbf{$\Delta$ mIoU (pp)} & \textbf{$\Delta$ \texttt{bird/bottle}} & \textbf{Bảo vệ / Chọn} \\
+\midrule
+\texttt{raw} & $82{,}81\%$ & $96{,}35\%$ & $78{,}31\%$ & $-0{,}483$ & $-0{,}16 / -0{,}78$ & Không đạt \\
+\texttt{tta} (chuẩn TTA) & $83{,}30\%$ & $96{,}51\%$ & $79{,}09\%$ & $0{,}000$ & $0{,}00 / 0{,}00$ & Chuẩn đối chiếu \\
+\texttt{tta\_cc\_0.05} & $83{,}31\%$ & $96{,}52\%$ & $79{,}15\%$ & $+0{,}009$ & $+0{,}01 / +0{,}06$ & Đạt \\
+\texttt{tta\_cc\_0.1} & $83{,}31\%$ & $96{,}54\%$ & $79{,}22\%$ & $+0{,}011$ & $+0{,}03 / +0{,}14$ & Đạt \\
+\texttt{tta\_cc\_0.25} & $83{,}33\%$ & $96{,}54\%$ & $79{,}28\%$ & $+0{,}031$ & $+0{,}03 / +0{,}20$ & Đạt \\
+\textbf{\texttt{tta\_cc\_0.5}} & $\mathbf{83{,}35\%}$ & $\mathbf{96{,}58\%}$ & $\mathbf{79{,}50\%}$ & $\mathbf{+0{,}049}$ & $\mathbf{+0{,}07 / +0{,}41}$ & \textbf{ĐẠT (KHÓA)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Lý do chọn khóa \texttt{tta\_cc\_0.5} và bảo vệ lớp nhỏ:}
+Riêng H-Flip TTA giúp nâng mIoU trên \texttt{dev} từ $82{,}81\%$ lên $83{,}30\%$ ($+0{,}483$~pp) nhờ làm mượt các dự đoán bất đối xứng ở vùng biên. Khi bổ sung lọc thành phần liên thông theo ngưỡng diện tích tương đối, một rủi ro tự nhiên là bộ lọc có thể xóa nhầm các vật thể nhỏ ở xa như \texttt{bird} hay \texttt{bottle}. Tuy nhiên, nhờ cơ chế gán lại sang lớp có xác suất cao thứ hai thay vì xóa cứng về nền và việc dùng ngưỡng tỷ lệ diện tích ảnh, \texttt{tta\_cc\_0.5} ($\texttt{min\_area\_pct} = 0{,}5\%$) không những không làm giảm mà còn giúp \texttt{bird} tăng $+0{,}071$~pp ($96{,}58\%$) và \texttt{bottle} tăng $+0{,}409$~pp ($79{,}50\%$) so với TTA đơn thuần, qua đó đạt mức cải thiện cao nhất mà vẫn vượt xa ngưỡng bảo vệ $-0{,}5$~pp. Cấu hình \texttt{tta\_cc\_0.5} được khóa cứng trước khi mở khóa tập \texttt{VOC val}.
+
+\section{Kết quả Benchmark chính thức trên \texttt{VOC val} (1.449 ảnh)}
+\label{sec:voc_val_benchmark}
+
+Sau khi khóa \texttt{locked\_postprocess.json}, toàn bộ các run hoàn tất được chấm đúng $1$ lần duy nhất trên $1.449$ ảnh \texttt{VOC val} (\texttt{voc\_val\_evaluated = true}). Bảng~\ref{tab:voc_val_main} trình bày đầy đủ kết quả nhánh \texttt{raw} và nhánh \texttt{post} (\texttt{tta\_cc\_0.5}) trích xuất trực tiếp từ \texttt{artifacts/benchmark.json}, tách biệt rõ bảng chính $4$ kiến trúc (\texttt{main\_table}) và phần mở rộng (\texttt{extra\_rows}).
+
+\begin{table}[htbp]
+\centering
+\caption[Bảng Benchmark chính thức trên VOC val (1.449 ảnh)]{Bảng Benchmark chính thức trên \textbf{\texttt{VOC val}} ($1.449$ ảnh, trích từ \texttt{artifacts/benchmark.json}). Quy tắc thống kê đặt \texttt{std = N/A} khi số seed $n < 3$.}
+\label{tab:voc_val_main}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c r r c r r c@{}}
+\toprule
+\textbf{Mô hình} & \textbf{$n$ / std} & \textbf{Raw mIoU} & \textbf{Post mIoU} & \textbf{CI 95\% (Post)} & \textbf{mDice (Post)} & \textbf{PA (Post)} & \textbf{Trimap Post ($w=5/10/15$)} \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Bảng chính (\texttt{main\_table} - $4$ kiến trúc nền $40$ epoch):}} \\
+U-Net (ResNet-34) & $2$ / \texttt{N/A} & $71{,}64\%$ & $72{,}59\%$ & $[70{,}20, 73{,}67]$ & $82{,}76\%$ & $93{,}90\%$ & $62{,}19 / 66{,}24 / 68{,}45$ \\
+DeepLabv3+ (R50) & $2$ / \texttt{N/A} & $75{,}93\%$ & $76{,}81\%$ & $[74{,}64, 78{,}24]$ & $85{,}75\%$ & $94{,}80\%$ & $64{,}80 / 69{,}06 / 71{,}40$ \\
+SegFormer-B0 & $1$ / \texttt{N/A} & $73{,}75\%$ & $74{,}21\%$ & $[72{,}29, 75{,}95]$ & $84{,}06\%$ & $94{,}10\%$ & $60{,}85 / 65{,}47 / 68{,}12$ \\
+\textbf{SegFormer-B2} & $2$ / \texttt{N/A} & $\mathbf{80{,}78\%}$ & $\mathbf{81{,}21\%}$ & $[78{,}78, 81{,}89]$ & $\mathbf{88{,}62\%}$ & $\mathbf{95{,}78\%}$ & $\mathbf{70{,}33 / 74{,}50 / 76{,}68}$ \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Phần mở rộng tách riêng (\texttt{extra\_rows} - nhánh tách biến và các run bỏ qua có điều kiện):}} \\
+\textbf{U-Net (MiT-B2)} & $1$ / \texttt{N/A} & $80{,}08\%$ & $80{,}81\%$ & $[79{,}24, 82{,}38]$ & $88{,}28\%$ & $95{,}77\%$ & $69{,}92 / 74{,}09 / 76{,}25$ \\
+\texttt{bm\_segformer\_b2\_best\_recipe} & — & \multicolumn{6}{l}{\texttt{skipped} theo Cổng phụ thuộc D12 (\texttt{gate\_decision.json})} \\
+\texttt{ft2\_segformer\_b2\_voc\_mask} & — & \multicolumn{6}{l}{\texttt{skipped} theo kiểm toán mặt nạ (\texttt{parent = bm\_segformer\_b2\_s1})} \\
+\texttt{ft2\_segformer\_b2\_aug\_ctrl} & — & \multicolumn{6}{l}{\texttt{skipped} theo kiểm toán mặt nạ (\texttt{parent = bm\_segformer\_b2\_s1})} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Giá trị từng seed riêng lẻ (bảo đảm minh bạch cho $n=2$, $\texttt{std = N/A}$):}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{U-Net (ResNet-34):} \texttt{s1} đạt $71{,}09\%$ Raw / $71{,}93\%$ Post; \texttt{s2} đạt $72{,}20\%$ Raw / $73{,}26\%$ Post (biên độ $1{,}11$ pp Raw / $1{,}32$ pp Post).
+    \item \textbf{DeepLabv3+ (ResNet-50):} \texttt{s1} đạt $75{,}87\%$ Raw / $76{,}50\%$ Post; \texttt{s2} đạt $75{,}98\%$ Raw / $77{,}13\%$ Post (biên độ $0{,}11$ pp Raw / $0{,}63$ pp Post). Lưu ý kết quả $76{,}81\%$ Post ($75{,}93\%$ Raw) hoàn toàn khớp với khoảng tham chiếu tái hiện $1$-GPU ($\approx 77{,}2\%$) của \texttt{VainF} dù đồ án sử dụng ít hơn $500$ ảnh train (tách sang \texttt{dev}) và chấm trên kích thước ảnh gốc thay vì \texttt{center-crop}.
+    \item \textbf{SegFormer-B2:} \texttt{s1} đạt $79{,}96\%$ Raw / $80{,}39\%$ Post; \texttt{s2} đạt $81{,}61\%$ Raw / $82{,}03\%$ Post (biên độ $1{,}66$ pp Raw / $1{,}64$ pp Post).
+\end{itemize}
+
+\paragraph{Kiểm định Paired Bootstrap CI 95\% (\texttt{paired\_ci\_matrix}):}
+Bảng~\ref{tab:paired_ci} trích xuất ma trận hiệu ứng ghép cặp theo từng ảnh trên $1.449$ ảnh \texttt{VOC val} (so sánh trực tiếp seed 42 đại diện của từng hàng trong \texttt{benchmark.json}, nhánh \texttt{post}).
+
+\begin{table}[htbp]
+\centering
+\caption{Kiểm định Bootstrap CI $95\%$ ghép cặp ($\Delta\text{mIoU} = \text{Hàng} - \text{Cột}$, đơn vị điểm phần trăm) trên \textbf{\texttt{VOC val}} nhánh Post.}
+\label{tab:paired_ci}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+\textbf{Mô hình $A$ (Hàng)} & \textbf{vs. U-Net R34} & \textbf{vs. SegF-B0} & \textbf{vs. DeepLab R50} & \textbf{vs. SegF-B2} & \textbf{Khác 0?} \\
+\midrule
+SegFormer-B0 & $+2{,}23$ $[+0{,}60, +3{,}95]$ & — & $-2{,}32$ $[-4{,}14, -0{,}56]$ & $-6{,}17$ $[-7{,}77, -4{,}66]$ & Có (100\%) \\
+DeepLabv3+ (R50) & $+4{,}55$ $[+2{,}82, +6{,}18]$ & $+2{,}32$ $[+0{,}56, +4{,}14]$ & — & $-3{,}85$ $[-5{,}57, -2{,}06]$ & Có (100\%) \\
+SegFormer-B2 & $+8{,}40$ $[+6{,}64, +10{,}34]$ & $+6{,}17$ $[+4{,}66, +7{,}77]$ & $+3{,}85$ $[+2{,}06, +5{,}57]$ & — & Có (với CNN/B0) \\
+U-Net (MiT-B2) & $+8{,}86$ $[+7{,}16, +10{,}57]$ & $+6{,}63$ $[+5{,}34, +7{,}98]$ & $+4{,}31$ $[+2{,}65, +6{,}02]$ & $+0{,}46$ $[-0{,}71, +1{,}62]$ & \textbf{Không} vs. B2 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig5_learning_curves.png}
+\caption{Đường cong Training Loss và Validation mIoU (\texttt{internal dev}, Raw) qua $40$ epoch của $5$ kiến trúc (seed $42$). Xương sống MiT-B2 hội tụ nhanh vượt trội ngay từ $5$ epoch đầu so với ResNet-34/50.}
+\label{fig:learning_curves}
+\end{figure}
+
+\paragraph{Phân tích chuyên sâu ba phát hiện cốt lõi:}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Hiệu quả vượt trội của Transformer phân cấp nhẹ và tốc độ hội tụ:} Như thể hiện ở Hình~\ref{fig:learning_curves}, ngay tại epoch $1$, \textit{SegFormer-B2} đã đạt $71{,}86\%$ mIoU trên \texttt{dev} và vọt lên $79{,}68\%$ tại epoch $5$ (đỉnh $82{,}81\%$ ở epoch $22$), trong khi \textit{DeepLabv3+ (R50)} cần tới epoch $39$ mới đạt đỉnh $78{,}01\%$. Đặc biệt, \textit{SegFormer-B0} chỉ với $3{,}72\text{M}$ tham số đạt $74{,}21\%$ Post mIoU trên \texttt{VOC val} — vượt có ý nghĩa thống kê $+2{,}23$~pp (CI $95\%$: $[+0{,}60, +3{,}95]$) so với \textit{U-Net (ResNet-34)} vốn nặng gấp $6{,}6\times$ ($24{,}44\text{M}$ tham số, $72{,}59\%$ Post).
+    \item \textbf{Phát hiện quan trọng từ nhánh tách biến \textit{U-Net (MiT-B2)} vs. \textit{SegFormer-B2}:} Khi thay đầu giải mã All-MLP của SegFormer-B2 bằng U-Net decoder trên cùng xương sống MiT-B2, \textit{U-Net (MiT-B2)} khởi đầu chậm hơn ở epoch $1$ ($39{,}04\%$ so với $71{,}86\%$ do tầng tích chập giải mã nhiều tham số ngẫu nhiên hơn) nhưng nhanh chóng đuổi kịp từ epoch $5$ ($77{,}84\%$) và đạt đỉnh \texttt{dev} $82{,}95\%$ ở epoch $18$. Trên \texttt{VOC val}, khi đối chiếu cùng seed $42$, \textit{U-Net (MiT-B2)} đạt $80{,}81\%$ Post so với $80{,}39\%$ của \textit{SegFormer-B2 (s1)} — độ chênh $+0{,}46$~pp có Paired Bootstrap CI $95\%$ là $[-0{,}71, +1{,}62]$~pp (\texttt{excludes\_zero = false}), còn về Trimap biên ($w=5$), hai kiến trúc rất sát nhau ($69{,}92\%$ so với $70{,}33\%$ trung bình 2 seed của B2). Điều này chứng minh rằng \textbf{bước nhảy độ chính xác từ họ CNN ($72{,}59\%\text{-}76{,}81\%$) lên $\sim 81\%$ chủ yếu đến từ biểu diễn toàn cục đa tỷ lệ của xương sống Mix Transformer (MiT-B2)}, trong khi thiết kế bộ giải mã quyết định mạnh mẽ tốc độ và lượng VRAM tiêu thụ (phân tích chi tiết ở Mục~\ref{sec:speed_pareto}).
+    \item \textbf{Hiệu lực tổng quát hóa của hậu xử lý \texttt{tta\_cc\_0.5}:} Cấu hình khóa cứng từ \texttt{internal dev} cải thiện đồng nhất trên cả $8/8$ run khi mở rộng sang tập \texttt{VOC val} chưa từng thấy: \textit{U-Net R34} ($+0{,}84$ pp ở \texttt{s1}, $+1{,}06$ pp ở \texttt{s2}), \textit{DeepLabv3+ R50} ($+0{,}62$ pp ở \texttt{s1}, $+1{,}15$ pp ở \texttt{s2}), \textit{SegFormer-B0} ($+0{,}47$ pp), \textit{SegFormer-B2} ($+0{,}44$ pp ở \texttt{s1}, $+0{,}42$ pp ở \texttt{s2}) và \textit{U-Net MiT-B2} ($+0{,}73$ pp).
+\end{enumerate}
+
+\section{Đánh đổi Độ chính xác - Tốc độ - Tài nguyên (\texorpdfstring{1$\times$}{1x} Tesla T4)}
+\label{sec:speed_pareto}
+
+Bảng~\ref{tab:speed_benchmark} tổng hợp số liệu đo độc lập trên $1$ GPU Tesla T4 (\texttt{artifacts/\allowbreak speed\_benchmark.json}, kích thước $1\times 3\times 512\times 512$, \texttt{GFLOPs} đo bằng \texttt{torch.\allowbreak utils.\allowbreak flop\_counter.\allowbreak FlopCounterMode} $\approx 2\times$ GMACs), trực quan hóa cùng mIoU ở Hình~\ref{fig:pareto_tradeoff}.
+
+\begin{table}[htbp]
+\centering
+\caption{Hiệu năng suy luận của $5$ kiến trúc trên $1\times$ NVIDIA Tesla T4 ($512\times 512$, batch $= 1$, $60$ warmup + $300$ vòng đo). Lưu ý: GFLOPs đo bằng \texttt{FlopCounterMode} ($\approx 2\times$ GMACs).}
+\label{tab:speed_benchmark}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r r r@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Params (M)} & \textbf{GFLOPs} & \textbf{FP32 Lat (ms)} & \textbf{FP32 FPS} & \textbf{FP32 VRAM (MB)} & \textbf{FP16 Lat (ms)} & \textbf{FP16 FPS} & \textbf{FP16 VRAM (MB)} \\
+\midrule
+SegFormer-B0 & $3{,}72$ & $15{,}69$ & $12{,}20$ & $81{,}96$ & $174{,}22$ & $10{,}97$ & $91{,}19$ & $198{,}72$ \\
+U-Net (ResNet-34) & $24{,}44$ & $64{,}02$ & $37{,}27$ & $26{,}83$ & $193{,}03$ & $10{,}98$ & $91{,}11$ & $193{,}29$ \\
+DeepLabv3+ (R50) & $26{,}68$ & $73{,}29$ & $32{,}40$ & $30{,}86$ & $235{,}30$ & $11{,}63$ & $85{,}98$ & $191{,}80$ \\
+\textbf{U-Net (MiT-B2)} & $27{,}48$ & $\mathbf{64{,}10}$ & $46{,}90$ & $21{,}32$ & $200{,}90$ & $\mathbf{22{,}03}$ & $\mathbf{45{,}39}$ & $\mathbf{211{,}92}$ \\
+SegFormer-B2 & $27{,}36$ & $121{,}43$ & $60{,}86$ & $16{,}43$ & $558{,}14$ & $30{,}42$ & $32{,}88$ & $754{,}73$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{fig6_pareto_tradeoff.png}
+\caption{Biểu đồ đánh đổi VOC val Post mIoU vs. tốc độ suy luận FP16 (FPS trên $1\times$ Tesla T4). Đường nét đứt nối các điểm tối ưu Pareto; \textit{U-Net (ResNet-34)} bị chi phối hoàn toàn bởi \textit{SegFormer-B0}.}
+\label{fig:pareto_tradeoff}
+\end{figure}
+
+\paragraph{Giải thích nghịch lý hiệu năng phần cứng giữa \textit{U-Net (MiT-B2)} và \textit{SegFormer-B2}:}
+Dù có số tham số gần như y hệt nhau ($27{,}48\text{M}$ so với $27{,}36\text{M}$), \textit{SegFormer-B2} tiêu tốn tới $121{,}43$~GFLOPs và $754{,}73$~MB Peak VRAM (FP16), trong khi \textit{U-Net (MiT-B2)} chỉ tốn $64{,}10$~GFLOPs ($-47{,}2\%$), $211{,}92$~MB Peak VRAM (tiết kiệm $3{,}56\times$) và đạt $45{,}39$~FPS (nhanh hơn $+38{,}1\%$ so với $32{,}88$~FPS). Lý do nằm ở chi phí tính toán của bộ giải mã \textit{All-MLP} khi đặt chiều ẩn $C_{\text{dec}} = 768$ trên lưới $H/4 \times W/4$ ($128\times 128$): phép chiếu nối $4\times 768 = 3.072$ kênh về $768$ kênh ngay trên $16.384$ điểm ảnh tạo ra các tensor trung gian rất rộng và khối lượng nhân ma trận dày đặc. Ngược lại, bộ giải mã U-Net thu hẹp số kênh dần theo tháp độ phân giải nên nhẹ hơn gần một nửa về FLOPs và tiêu thụ băng thông bộ nhớ thấp hơn hẳn. Từ Hình~\ref{fig:pareto_tradeoff}, có thể rút ra khuyến nghị triển khai rõ ràng:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Thiết bị biên / Thời gian thực ($> 90$ FPS):} Chọn \textit{SegFormer-B0} ($3{,}72\text{M}$, $91{,}19$~FPS, $74{,}21\%$ mIoU) — vượt trội hoàn toàn \textit{U-Net (ResNet-34)} ở mọi tiêu chí.
+    \item \textbf{Cân bằng tối ưu Độ chính xác - Tốc độ - VRAM:} Chọn \textit{U-Net (MiT-B2)} ($80{,}81\%$ mIoU, $45{,}39$~FPS, $211{,}92$~MB VRAM).
+    \item \textbf{Ưu tiên độ chính xác tối đa:} Chọn \textit{SegFormer-B2} ($81{,}21\%$ Post mIoU, Trimap $w=5$ đạt $70{,}33\%$).
+\end{itemize}
+
+\section{Phân tích định tính và Phân tích lỗi chuyên sâu}
+\label{sec:qualitative_error}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_qualitative_grid.png}
+\caption[Lưới đối chiếu trực quan 5 cột trên VOC val (nhánh post)]{Lưới đối chiếu trực quan $5$ cột trên \texttt{VOC val} (nhánh \texttt{post}): Ảnh gốc, Ground Truth (vùng \texttt{void=255} màu xám), \textit{U-Net (R34)}, \textit{DeepLabv3+ (R50)} và \textit{SegFormer-B2} kèm Error Map hàng dưới (FP đỏ, FN xanh dương, sai lớp tiền cảnh cam).}
+\label{fig:qualitative_grid}
+\end{figure}
+
+Quan sát Hình~\ref{fig:qualitative_grid} trên các ảnh nhiều lớp tiền cảnh cho thấy rõ hạn chế trường tiếp nhận của các mô hình CNN: ở ảnh \texttt{2007\_001430} và \texttt{2007\_004712}, \textit{U-Net (R34)} và \textit{DeepLabv3+ (R50)} thường bỏ sót hoặc đứt gãy vùng \texttt{diningtable} rộng phía trước (mảng FN màu xanh dương lớn), trong khi \textit{SegFormer-B2} khôi phục được gần trọn bề mặt bàn nhờ cơ chế Self-Attention tầm xa kết nối được ngữ cảnh giữa người ngồi và mặt bàn xung quanh. Ở ảnh \texttt{2010\_003597}, cả ba mô hình đều nắm bắt tốt nhóm người trung tâm, nhưng \textit{SegFormer-B2} giữ liên kết vùng \texttt{diningtable} và hai dải \texttt{sofa} hai bên liền mạch hơn hẳn.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig2_per_class_iou.png}
+\caption{Biểu đồ cột ngang Per-Class IoU (\%) trên $21$ lớp của \texttt{VOC val} (nhánh \texttt{post}, tạo bởi \texttt{plot.py} đối chiếu trực tiếp seed $42$: \texttt{bm\_deeplabv3p\_r50\_s1} vs. \texttt{bm\_segformer\_b2\_s1}).}
+\label{fig:per_class_iou}
+\end{figure}
+
+Hình~\ref{fig:per_class_iou} (so sánh trực tiếp seed $42$: \texttt{bm\_segformer\_b2\_s1} vs. \texttt{bm\_deeplabv3p\_r50\_s1}) và số liệu trung bình $2$ seed trong \texttt{benchmark.json} chỉ ra sự phân hóa rõ rệt giữa các nhóm lớp:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Nhóm lớp đạt độ chính xác rất cao ($> 90\%$ IoU):} Các lớp động vật lớn và phương tiện khối đặc như \texttt{cat} ($95{,}1\%$ ở \texttt{s1}, $95{,}52\%$ trung bình 2 seed B2), \texttt{background} ($95{,}2\%$ / $95{,}25\%$), \texttt{bus} ($93{,}6\%$ / $94{,}62\%$), \texttt{bird} ($93{,}3\%$ / $93{,}79\%$), \texttt{cow} ($92{,}9\%$ / $93{,}32\%$), \texttt{car} ($91{,}6\%$ / $91{,}85\%$), \texttt{dog} ($91{,}3\%$ / $91{,}93\%$) và \texttt{sheep} ($90{,}7\%$ / $91{,}69\%$). Trên \texttt{s1}, \textit{SegFormer-B2} vượt \textit{DeepLabv3+ (R50)} đặc biệt mạnh ở các lớp động vật cần ngữ cảnh thân-đầu như \texttt{cow} ($92{,}9\%$ so với $81{,}5\%$, $+11{,}4$~pp) và \texttt{horse} ($89{,}9\%$ so với $79{,}5\%$, $+10{,}4$~pp).
+    \item \textbf{Nhóm lớp khó nhất ($< 65\%$ IoU):} \texttt{bicycle} ($43{,}1\%$ ở \texttt{s1} và $43{,}59\%$ ở 2-seed B2), \texttt{chair} ($46{,}0\%$ / $50{,}26\%$), \texttt{sofa} ($52{,}0\%$ / $52{,}73\%$), \texttt{diningtable} ($60{,}2\%$ / $57{,}64\%$) và \texttt{pottedplant} ($67{,}8\%$ / $71{,}31\%$). Lưu ý \texttt{bicycle} có IoU thấp đồng đều ở cả hai họ ($43{,}1\%$ ở cả B2 và R50 trên \texttt{s1}) do cấu trúc nan hoa mảnh hơn bước nội suy $H/4$ và quy ước gán nhãn phần rỗng giữa các nan hoa trong VOC.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_confusion_matrix.png}
+\caption{Ma trận nhầm lẫn chuẩn hóa theo hàng $21\times 21$ (\%) của \textit{SegFormer-B2} trên \texttt{VOC val} (nhánh \texttt{post}, đã loại pixel \texttt{255}). $5$ cặp nhầm lẫn cao nhất ngoài đường chéo chính được khoanh đỏ tự động.}
+\label{fig:confusion_matrix}
+\end{figure}
+
+Phân tích ma trận nhầm lẫn $21\times 21$ (Hình~\ref{fig:confusion_matrix}) giải thích nguồn gốc trực tiếp của các lớp yếu:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Rò rỉ mạnh sang lớp \texttt{background}:} Ba cặp nhầm lẫn lớn nhất đều là bỏ sót vật thể nội thất thành nền: $\texttt{diningtable} \rightarrow \texttt{background}$ ($28{,}1\%$), $\texttt{sofa} \rightarrow \texttt{background}$ ($27{,}1\%$) và $\texttt{chair} \rightarrow \texttt{background}$ ($17{,}3\%$). Nguyên nhân là bàn, ghế, sofa thường có diện tích lớn nhưng bị che phủ bởi khăn trải bàn, gối, người ngồi hoặc bị cắt xén ở rìa khung ảnh.
+    \item \textbf{Nhầm lẫn liên lớp tương đồng ngữ nghĩa nội thất:} Cặp $\texttt{sofa} \rightarrow \texttt{chair}$ ($11{,}6\%$) và $\texttt{chair} \rightarrow \texttt{sofa}$ ($9{,}8\%$) đứng thứ 4 và 5 toàn ma trận do sự tương đồng về hình dáng bọc đệm và ngữ cảnh phòng khách.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig4_top6_failures.png}
+\caption{Top-$6$ ca thất bại có mIoU ảnh thấp nhất của \textit{SegFormer-B2} trên \texttt{VOC val} (nhánh \texttt{post}, trích từ \texttt{top6\_failures.json}).}
+\label{fig:top6_failures}
+\end{figure}
+
+Cuối cùng, Bảng~\ref{tab:top6_failures} và Hình~\ref{fig:top6_failures} mổ xẻ chi tiết $6$ ảnh có mIoU thấp nhất trên toàn bộ $1.449$ ảnh \texttt{VOC val} (\texttt{artifacts/plots/top6\_failures.json}):
+
+\begin{table}[htbp]
+\centering
+\caption{Danh sách Top-$6$ ca thất bại nặng nhất của \texttt{bm\_segformer\_b2\_s1} trên \texttt{VOC val} (nhánh \texttt{post}).}
+\label{tab:top6_failures}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}c l r X@{}}
+\toprule
+\textbf{Hạng} & \textbf{Mã ảnh VOC} & \textbf{mIoU} & \textbf{Phân tích nguyên nhân trực tiếp từ ảnh và Error Map} \\
+\midrule
+\#1 & \texttt{2008\_000763} & $10{,}05\%$ & \textbf{Ngoài tập lớp + Nhầm ngữ nghĩa:} Máy tính xách tay (không thuộc 20 lớp VOC) đặt trên \texttt{diningtable} bị dự đoán thành \texttt{tv/monitor}, đồng thời bỏ sót phần mặt bàn còn lại thành nền. \\
+\#2 & \texttt{2009\_003343} & $13{,}73\%$ & \textbf{Nhiễu nền + Ranh giới rỗng:} Xe đạp đặt trước bức tường vẽ graffiti dày đặc nét cong khiến mô hình lấp kín bánh xe và lan lỗi FP đỏ lên mảng graffiti phía trên. \\
+\#3 & \texttt{2009\_004099} & $14{,}06\%$ & \textbf{Che khuất nặng + Thiếu sáng:} Mèo thò đầu nhỏ trong hốc tối cạnh \texttt{sofa} cận cảnh bị nhầm sang \texttt{bird}, còn phần sofa hồng lớn bị mất hết thành nền (FN xanh dương). \\
+\#4 & \texttt{2008\_004562} & $18{,}20\%$ & \textbf{Vật thể lạ đè lên nội thất:} Yên da nâu đặt trên \texttt{sofa} bị nhận nhầm thành \texttt{motorbike}/\texttt{chair} và phần ghế tựa dưới bị nhầm thành \texttt{person}. \\
+\#5 & \texttt{2011\_003182} & $19{,}89\%$ & \textbf{Ngoài tập lớp + Che phủ:} Thỏ (ngoài 20 lớp VOC, GT là nền có viền \texttt{255}) bị nhận nhầm thành \texttt{cat} (FP đỏ); phần sofa phủ khăn trải bị bỏ sót thành nền (FN xanh dương). \\
+\#6 & \texttt{2009\_002390} & $20{,}75\%$ & \textbf{Góc chụp hẹp + Che khuất tiền cảnh:} Ghế \texttt{sofa} tối màu bị che chéo bởi khe tản nhiệt cận cảnh khiến mạng bỏ sót gần toàn bộ khối sofa. \\
+\bottomrule
+\end{tabularx}
+\end{table}

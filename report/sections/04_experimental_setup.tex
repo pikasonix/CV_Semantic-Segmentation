@@ -1,0 +1,75 @@
+\chapter{Thiết lập thực nghiệm và Giao thức đánh giá}
+\label{ch:experimental_setup}
+
+\section{Hạ tầng phần cứng và Khóa cứng môi trường}
+\label{sec:env_locking}
+
+Toàn bộ $16$ lượt huấn luyện hoàn tất và phiên đo tốc độ suy luận đều được thực thi trên phần cứng đồng nhất \textbf{NVIDIA Tesla T4} ($15\text{-}16$~GB VRAM, kiến trúc Turing hỗ trợ Tensor Core FP16) chạy hệ điều hành Linux (\texttt{Linux-6.18.55+-x86\_64-with-glibc2.39}). Bảng~\ref{tab:env_versions} liệt kê các phiên bản thư viện được khóa cứng giữa môi trường huấn luyện, tổng hợp benchmark và kiểm chứng Parity cục bộ.
+
+\begin{table}[htbp]
+\centering
+\caption{Khóa cứng phiên bản phần cứng và thư viện theo từng giai đoạn thực nghiệm.}
+\label{tab:env_versions}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}X L{3.3cm}L{3.1cm}L{3.1cm}@{}}
+\toprule
+\textbf{Thành phần / Gói} & \textbf{Huấn luyện và Tốc độ} & \textbf{Tổng hợp \texttt{benchmark.json}} & \textbf{Parity Test cục bộ} \\
+\midrule
+Phần cứng / GPU & \texttt{Tesla T4} (CUDA $13.0$) & CPU (Aggregate) & CPU (\texttt{16} luồng) \\
+Python & Image Kaggle & \texttt{3.13.18} & \texttt{3.12.3} \\
+PyTorch & \texttt{2.11.0+cu130} & \texttt{2.11.0+cpu} & \texttt{2.15.0+cpu} \\
+Albumentations & \texttt{2.0.8} & \texttt{2.0.8} & \texttt{2.0.8} \\
+Transformers & \texttt{5.26.0} & \texttt{5.26.0} & \texttt{5.26.0} \\
+SMP (\texttt{segmentation-models-pytorch}) & \texttt{0.6.0} & \texttt{0.6.0} & \texttt{0.6.0} \\
+TorchMetrics & \texttt{1.9.0} & \texttt{1.9.0} & — \\
+SciPy / Scikit-learn & — & \texttt{1.18.1} / \texttt{1.9.1} & \texttt{1.18.1} / \texttt{1.9.1} \\
+Gradio & — & — & \texttt{6.33.0} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Lý do khóa cứng môi trường và kiểm chứng độ ổn định runtime:}
+Việc ghi tự động bộ \texttt{lib\_versions}, \texttt{platform} và \texttt{gpu\_name} vào từng tệp \texttt{artifacts/\allowbreak runs/\allowbreak <run\_id>/\allowbreak state.json} (Quyết định D6) giúp hàm kiểm định \texttt{check\_\allowbreak dependency\_gate.py} xác nhận $8/8$ run thuộc cụm \textit{Ablation B0} chạy trên cùng một cấu hình nền tảng và thư viện trước khi đưa ra quyết định cổng D12, tránh sai lệch ẩn do khác phiên bản Albumentations hay PyTorch giữa Kaggle và Colab. Nhật ký hợp nhất tại \texttt{artifacts/\allowbreak runs\_merged.json} xác nhận cả $16/16$ run hoàn tất (\texttt{status = done}) đều ghi nhận $\texttt{nan\_rollbacks} = 0$, $\texttt{lr\_scale} = 1{,}0$ và $\texttt{recipe\_deviation} = \texttt{null}$, chứng tỏ cơ chế ổn định FP16 và thiết lập kích thước lô $8\times 2$ hoạt động trơn tru không có ngoại lệ.
+
+\section{Quy hoạch 19 thực nghiệm và Cơ chế cổng phụ thuộc (D12)}
+\label{sec:exp_plan_d12}
+
+Thay vì thử nghiệm rời rạc, toàn bộ cấu hình siêu tham số được đặc tả tĩnh trong \texttt{runs.json} ($19$ run, trạng thái động tách riêng vào \texttt{state.json} theo Quyết định D6 để tránh xung đột ghi khi chạy song song trên 2 GPU T4). Mười chín lượt chạy chia thành bốn nhóm:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{\texttt{benchmark} ($5$ run, $40$ epoch, seed $42$):} Thiết lập đường cơ sở cho $5$ kiến trúc trên cùng giao thức chuẩn ($512\times 512$, \texttt{ce\_dice} $\lambda=0{,}5$, \texttt{aug\_mode=full}, \texttt{batch\_size=8}, \texttt{accum\_steps=2}).
+    \item \textbf{\texttt{ablation\_b0} ($8$ run trên \texttt{segformer\_b0}, $30$ epoch):} Gồm $3$ seed chuẩn (\texttt{s1/s2/s3} với seed $42/43/44$) để đo phương sai huấn luyện, $2$ biến thể hàm mất mát (\texttt{ce}, \texttt{focal\_dice}), $1$ biến thể tăng cường dữ liệu (\texttt{basic}) và $2$ biến thể độ phân giải đầu vào ($256\times 256$, $384\times 384$).
+    \item \textbf{\texttt{week1\_confirm} ($1$ run có điều kiện, $40$ epoch):} \texttt{bm\_segformer\_b2\_best\_recipe} — chỉ chạy nếu tổ hợp các yếu tố thắng từ cụm Ablation B0 vượt qua \textbf{Cổng phụ thuộc D12}.
+    \item \textbf{\texttt{week2} ($5$ run):} Gồm $3$ run lặp lại seed $43$ (\texttt{bm\_segformer\_b2\_s2}, \texttt{bm\_deeplabv3p\_\allowbreak r50\_s2}, \texttt{bm\_unet\_r34\_s2}) để kiểm chứng độ ổn định tái lập, cùng $2$ run tinh chỉnh $2$ giai đoạn \texttt{ft2\_segformer\_\allowbreak b2\_voc\_mask} và \texttt{ft2\_segformer\_\allowbreak b2\_aug\_ctrl} ($8$ epoch, phụ thuộc kết quả kiểm toán mặt nạ $964$ ảnh).
+\end{enumerate}
+
+\paragraph{Lý do thiết kế Cổng phụ thuộc D12 (\textit{Dependency Gate}):}
+Mục tiêu của cổng D12 trong \texttt{scripts/check\_dependency\_gate.py} là ngăn ngừa việc tốn gần $8$ giờ GPU T4 để chạy lại SegFormer-B2 theo một công thức mới vốn chỉ nhỉnh hơn ngẫu nhiên do nhiễu chọn mẫu hoặc biến thiên seed. Một biến thể ablation B0 chỉ được phép qua cổng khi thỏa \textbf{đồng thời} hai điều kiện chặt chẽ trên tập \texttt{internal dev}:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Ý nghĩa thống kê ghép cặp theo ảnh:} Khoảng tin cậy Bootstrap $95\%$ ghép cặp của hiệu $\Delta\text{mIoU} = \text{mIoU}(\text{biến thể}) - \text{mIoU}(\texttt{ab\_b0\_base\_s1})$ (cùng seed $42$) nằm hoàn toàn phía trên $0$ ($\text{CI}_{2{,}5\%} > 0$).
+    \item \textbf{Vượt biên độ phương sai đa seed:} Mức cải thiện của biến thể so với trung bình $3$ seed chuẩn (\texttt{s1/s2/s3}) phải lớn hơn biên độ dao động $(\max - \min)$ của chính $3$ seed chuẩn đó.
+\end{enumerate}
+
+\section{Bộ chỉ số đánh giá và Phương pháp thống kê}
+\label{sec:metrics_protocol}
+
+\paragraph{1. Các thước đo trên ma trận nhầm lẫn cộng dồn toàn tập (Quyết định D2):}
+Khác với cách tính trung bình mIoU từng ảnh (dễ gây sai lệch khi ảnh chỉ có $1\text{-}2$ lớp), toàn bộ quá trình đánh giá đều cộng dồn ma trận nhầm lẫn $\mathbf{M} \in \mathbb{Z}_{\ge 0}^{21 \times 21}$ trên tất cả các điểm ảnh hợp lệ ($y_i \neq 255$) của toàn tập (trong \texttt{seg\_core/metrics.py}). Từ $TP_c = M_{cc}$, $FP_c = \sum_{r \neq c} M_{rc}$ và $FN_c = \sum_{k \neq c} M_{ck}$, các chỉ số cho từng lớp $c \in \{0,\dots,20\}$ được tính như sau:
+\begin{align}
+    \text{IoU}_c &= \frac{TP_c}{TP_c + FP_c + FN_c}, & \text{mIoU} &= \frac{1}{|\mathcal{C}^*|} \sum_{c \in \mathcal{C}^*} \text{IoU}_c, \label{eq:miou_def} \\
+    \text{Dice}_c &= \frac{2\, TP_c}{2\, TP_c + FP_c + FN_c}, & \text{mDice} &= \frac{1}{|\mathcal{C}^*|} \sum_{c \in \mathcal{C}^*} \text{Dice}_c, \label{eq:mdice_def} \\
+    \text{PA} &= \frac{\sum_{c=0}^{20} TP_c}{\sum_{c=0}^{20} \sum_{k=0}^{20} M_{ck}}, & \mathcal{C}^* &= \{c : TP_c + FP_c + FN_c > 0\}. \label{eq:pa_def}
+\end{align}
+Quy ước $\mathcal{C}^*$ trả về \texttt{NaN} và loại khỏi trung bình (\texttt{nanmean}) những lớp hoàn toàn vắng mặt ở cả nhãn thực lẫn dự đoán, nhưng chấm $\text{IoU}_c = 0$ nếu lớp có mặt trong nhãn thực mà không dự đoán đúng pixel nào. Chỉ số \textit{Pixel Accuracy} (PA) chỉ dùng tham khảo phụ vì dễ bị thổi phồng bởi lớp \texttt{background} chiếm đa số.
+
+\paragraph{2. Trimap mIoU vùng biên:}
+Vì mặt nạ chuẩn PASCAL VOC có dải biên \texttt{void = 255} rộng $\approx 5$~pixel bao quanh vật thể, hàm \texttt{compute\_trimap\_confusion\_matrix} áp dụng phép giãn nở hình thái học (\texttt{cv2.dilate} với phần tử cấu trúc elip kích thước $(2w+1)\times(2w+1)$) lên mặt nạ \texttt{void=255} với các bề rộng $w \in \{5, 10, 15\}$~pixel, rồi tính mIoU chỉ trên các pixel hợp lệ ($y_i \neq 255$) nằm trong vùng dải giãn nở đó. Thước đo này cô lập trực tiếp độ sắc nét ranh giới so với phần lõi vật thể.
+
+\paragraph{3. Bootstrap CI 95\% đơn, Bootstrap ghép cặp và Quy tắc báo cáo theo $n$ seed:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Bootstrap CI $95\%$ ($1.000$ lượt lấy mẫu lại, \texttt{seed=42}):} Lưu ma trận nhầm lẫn từng ảnh kích thước $(N, 21, 21)$ để tái lấy mẫu có hoàn lại theo ảnh, tính phân vị $2{,}5\%$ và $97{,}5\%$. Đối với phép so sánh hai mô hình $A$ và $B$, \texttt{paired\_bootstrap\_delta\_ci} dùng chung một bộ chỉ số ảnh cho cả $A$ và $B$ trong mỗi lượt lặp để loại bỏ phương sai giữa các ảnh (\texttt{paired\_ci\_matrix}). Hai mô hình chỉ được kết luận khác biệt có ý nghĩa trên tập đánh giá hiện tại khi khoảng CI $95\%$ của $\Delta\text{mIoU}$ không chứa $0$.
+    \item \textbf{Quy tắc độ lệch chuẩn (\texttt{std}):} Với $n=3$ seed (mốc B0 chuẩn), tính độ lệch chuẩn mẫu ($\texttt{ddof}=1$) và biên độ ($\max - \min$). Với các mô hình benchmark chỉ có $n=1$ hoặc $n=2$ seed, \texttt{eval.py --aggregate-benchmark} bắt buộc đặt $\texttt{std = null}$ (hiển thị \texttt{N/A}) và báo cáo nguyên giá trị từng seed kèm biên độ để không bóp méo ý nghĩa thống kê bằng độ lệch chuẩn trên mẫu quá nhỏ.
+\end{itemize}
+
+\paragraph{4. Giao thức đo hiệu năng suy luận (\texttt{scripts/benchmark\_speed.py}):}
+Toàn bộ $5$ mô hình được đo trong cùng một phiên độc lập trên $1$ GPU \textbf{Tesla T4} (\texttt{CUDA\_VISIBLE\_\allowbreak DEVICES=0}), đầu vào kích thước cố định $(1, 3, 512, 512)$, chế độ \texttt{model.eval()} và \texttt{torch.inference\_mode()}. Mỗi nhánh FP32 và FP16 đều chạy $60$ vòng làm nóng (\textit{warm-up}) trước $300$ vòng đo chính thức bằng \texttt{torch.cuda.Event(\allowbreak enable\_timing=True)} kết hợp \texttt{torch.cuda.synchronize()}, đồng thời gọi tách riêng \texttt{torch.cuda.reset\_peak\_memory\_stats()} trước mỗi nhánh để đo chính xác Peak VRAM. Tổng số phép tính \textbf{GFLOPs được đo bằng \texttt{torch.utils.flop\_counter.\allowbreak FlopCounterMode} ($\approx 2\times$ GMACs)}, tránh nhầm lẫn hệ số $2\times$ khi đối chiếu với các bài báo gốc vốn thường báo cáo GMACs.

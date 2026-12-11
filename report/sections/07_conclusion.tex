@@ -1,0 +1,35 @@
+\chapter{Kết luận, Hạn chế và Hướng phát triển}
+\label{ch:conclusion}
+
+\section{Tổng kết đóng góp và đối chiếu mục tiêu đề bài}
+\label{sec:summary_contributions}
+
+Báo cáo đã hoàn thành trọn vẹn các yêu cầu trọng tâm của đề bài môn Thị giác Máy tính đối với nhánh \textit{Semantic Segmentation} trên tập dữ liệu công khai PASCAL VOC 2012 + SBD:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Hiểu sâu và lý giải chặt chẽ kiến trúc:} Thay vì thử nghiệm rời rạc, đồ án đối chứng hệ thống $5$ kiến trúc thuộc $3$ hướng tiếp cận (\textit{U-Net ResNet-34}, \textit{DeepLabv3+ ResNet-50}, \textit{SegFormer-B0}, \textit{SegFormer-B2} và nhánh tách biến \textit{U-Net MiT-B2}) trên cùng một pipeline hợp nhất. Kết quả trên \texttt{VOC val} ($1.449$ ảnh) khẳng định sự vượt trội của cơ chế Self-Attention phân cấp: \textit{SegFormer-B2} đạt $81{,}21\%$ Post mIoU (vượt \textit{DeepLabv3+ R50} $+3{,}85$~pp có ý nghĩa thống kê và vượt \textit{U-Net R34} $+8{,}40$~pp), trong khi \textit{SegFormer-B0} chỉ với $3{,}72\text{M}$ tham số đạt $74{,}21\%$ Post mIoU ở tốc độ $91{,}19$~FPS (FP16).
+    \item \textbf{Phát hiện tách biến Encoder vs. Decoder:} Thực nghiệm đối chứng \textit{U-Net (MiT-B2)} ($80{,}81\%$ Post mIoU) so với \textit{SegFormer-B2} ($80{,}39\%$ ở cùng seed $42$; $\Delta = +0{,}46$~pp với Bootstrap CI $95\%$ chứa $0$) cho thấy bước nhảy độ chính xác chủ yếu bắt nguồn từ xương sống Transformer MiT-B2, trong khi bộ giải mã U-Net giúp cắt giảm $47{,}2\%$ GFLOPs ($64{,}10$ vs. $121{,}43$~GFLOPs), tăng $+38{,}1\%$ tốc độ suy luận ($45{,}39$ vs. $32{,}88$~FPS FP16) và giảm $3{,}56\times$ Peak VRAM ($211{,}92$ vs. $754{,}73$~MB).
+    \item \textbf{Kỷ luật khoa học chống rò rỉ dữ liệu:} Duy trì tách biệt hoàn toàn giữa \texttt{train\_final} ($10.082$), \texttt{internal dev} ($500$) và khóa một lượt \texttt{VOC val} ($1.449$); áp dụng Cổng phụ thuộc D12 và kiểm toán mặt nạ $964$ ảnh để loại bỏ có nguyên tắc $3$ run dư thừa; tinh chỉnh và khóa cứng hậu xử lý \texttt{tta\_cc\_0.5} trên \texttt{dev} trước khi chấm \texttt{val} (cải thiện $8/8$ run khi mở rộng sang \texttt{VOC val}).
+    \item \textbf{Triển khai Demo và kiểm chứng Parity:} Phát hành gói ứng dụng Gradio hai thẻ gọn nhẹ trên Hugging Face Spaces ZeroGPU (kèm chế độ offline và Static Space) đạt $100{,}0\%$ trùng khớp mức điểm ảnh trên $3.672.640$ pixel kiểm chứng với $5/5$ mô hình.
+\end{enumerate}
+
+\section{Hạn chế hiện tại}
+\label{sec:limitations}
+
+Nhìn nhận trung thực dưới góc độ thực nghiệm, hệ thống hiện còn bốn hạn chế chính:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Giới hạn số lượng hạt giống trên bảng benchmark chính:} Do ngân sách GPU Tesla T4 giới hạn ($16$ run hoàn tất tiêu tốn tổng cộng $64{,}20$ giờ wall-clock trên GPU), hai mô hình \textit{SegFormer-B0} và \textit{U-Net (MiT-B2)} mới chạy ở $n = 1$ seed, còn ba mô hình còn lại chạy ở $n = 2$ seed (\texttt{std = N/A}). Vì Bootstrap CI $95\%$ chỉ phản ánh phương sai chọn mẫu trên tập đánh giá chứ không đo phương sai khởi tạo trọng số, các chênh lệch nhỏ ($< 1$~pp) chưa thể khẳng định vượt qua biến thiên đa seed đầy đủ.
+    \item \textbf{Độ phân giải huấn luyện giới hạn ở $512\times 512$ và TTA đơn tỷ lệ:} Dù đã đạt hiệu quả tốt trên đa số lớp, ngưỡng $512\times 512$ kết hợp đầu ra $H/4$ của SegFormer vẫn làm suy giảm các chi tiết mảnh như nan hoa \texttt{bicycle} ($43{,}59\%$ IoU). Nghiên cứu chưa thử nghiệm độ phân giải $640\text{-}768$~px hay TTA đa tỷ lệ ($0{,}75\times, 1{,}0\times, 1{,}25\times$).
+    \item \textbf{Suy giảm hiệu năng ở nhóm vật thể nội thất và che khuất:} Ma trận nhầm lẫn và Top-6 ca thất bại cho thấy mô hình vẫn dễ bỏ sót các lớp \texttt{chair} ($50{,}26\%$), \texttt{sofa} ($52{,}73\%$), \texttt{diningtable} ($57{,}64\%$) khi bị che phủ hoặc cắt khung, đồng thời không nhận diện được vật thể ngoài $20$ lớp VOC (như laptop hay thỏ).
+    \item \textbf{Bản chất tập lớp đóng và không tách cá thể:} Semantic Segmentation gộp chung các đối tượng cùng lớp đứng sát nhau (nhiều người trong một đám đông cùng nhận nhãn \texttt{person}), chưa đáp ứng các bài toán đếm hoặc theo dõi từng cá thể độc lập.
+\end{enumerate}
+
+\section{Hướng phát triển}
+\label{sec:future_work}
+
+Từ các hạn chế định lượng trên, nhóm đề xuất bốn hướng mở rộng có tính khả thi cao:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Nâng cấp lên phân vùng hợp nhất (Panoptic / Instance):} Mở rộng sang kiến trúc truy vấn mặt nạ như Mask2Former \cite{cheng2022masked} hoặc tích hợp mô hình nền tảng từ vựng mở để vừa tách từng cá thể chồng lấp, vừa xử lý các lớp ngoài từ điển VOC.
+    \item \textbf{Hàm mất mát và tinh chỉnh vùng biên:} Bổ sung nhánh giám sát biên chuyên biệt (\textit{Boundary Loss}, \textit{PointRend} hoặc \textit{Lovász-Softmax}) nhằm cải thiện trực tiếp Trimap mIoU ($w=5$) và nâng điểm các cấu trúc mảnh như \texttt{bicycle} hay \texttt{chair}.
+    \item \textbf{Chưng cất tri thức (\textit{Knowledge Distillation}):} Truyền biểu diễn không gian-ngữ cảnh từ mô hình giáo viên \textit{SegFormer-B2} ($81{,}21\%$ mIoU) sang mô hình học sinh \textit{SegFormer-B0} ($3{,}72\text{M}$ tham số) để thu hẹp khoảng cách $7{,}00$~pp mà vẫn giữ nguyên tốc độ $>91$~FPS.
+    \item \textbf{Lượng tử hóa và tối ưu suy luận thời gian thực:} Chuyển đổi trọng số sang định dạng ONNX và lượng tử hóa INT8/FP16 qua TensorRT nhằm giảm độ trễ triển khai trên GPU biên hoặc CPU laptop.
+\end{enumerate}

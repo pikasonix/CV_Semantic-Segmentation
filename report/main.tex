@@ -1,0 +1,241 @@
+\documentclass[12pt,a4paper]{report}
+
+% --- Động cơ biên dịch kép: XeLaTeX/LuaLaTeX (fontspec chuẩn template) hoặc pdfLaTeX (Overleaf) ---
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+  \usepackage{mathptmx}
+  \usepackage{tgtermes}
+  \AtBeginDocument{\shorthandoff{"}}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+    \IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{%
+      \setmainfont{Tinos}}}
+  \renewcommand{\chaptername}{Chương}
+  \renewcommand{\appendixname}{Phụ lục}
+  \renewcommand{\figurename}{Hình}
+  \renewcommand{\tablename}{Bảng}
+  \renewcommand{\bibname}{Tài liệu tham khảo}
+\fi
+
+% --- Căn lề, toán học, màu sắc, bảng biểu, đồ họa ---
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[left=2.25cm,right=2.05cm,top=1.8cm,bottom=1.8cm]{geometry}
+\usepackage{xcolor}
+\usepackage{array,tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{url}
+\ifPDFTeX
+  \usepackage[hidelinks]{hyperref}
+\else
+  \usepackage[unicode,hidelinks]{hyperref}
+\fi
+
+% --- Đường dẫn thư mục hình ảnh ---
+\graphicspath{{figures/}}
+
+% --- Macro thông tin dự án ---
+\newcommand{\UniversityName}{ĐẠI HỌC BÁCH KHOA HÀ NỘI}
+\newcommand{\FacultyName}{TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}
+\newcommand{\CourseName}{THỊ GIÁC MÁY TÍNH}
+\newcommand{\LecturerName}{[Họ tên Giảng viên hướng dẫn]}
+\newcommand{\GroupMembers}{{[Họ tên Thành viên A -- MSSV]}; {[Họ tên Thành viên B -- MSSV]}}
+\newcommand{\ReportDate}{Hà Nội, 12/2026}
+\newcommand{\HeaderLeft}{THỊ GIÁC MÁY TÍNH}
+\newcommand{\HeaderRight}{Phân vùng ngữ nghĩa trên PASCAL VOC 2012}
+\newcommand{\RepoURL}{\url{https://github.com/pikasonix/CV_Semantic-Segmentation}}
+\newcommand{\SpaceURL}{\url{https://huggingface.co/spaces/pikasonix/voc-seg-demo}}
+\newcommand{\ReleaseRepoURL}{\url{https://huggingface.co/pikasonix/voc-seg-release}}
+
+\hypersetup{
+  pdftitle={Báo cáo Đồ án Thị giác Máy tính -- Phân vùng ngữ nghĩa trên PASCAL VOC 2012},
+  pdfsubject={Semantic Segmentation on PASCAL VOC 2012 + SBD},
+  pdfauthor={Nhóm thực hiện Đồ án Thị giác Máy tính}
+}
+
+% --- Định dạng đoạn văn & bảng theo template ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.14}
+\captionsetup{font=small,labelfont=bf}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+\newcommand{\tablehead}[1]{\textbf{#1}}
+\newcommand{\reportpage}{\newpage}
+\newcommand{\taskpart}[1]{\par\medskip\noindent\textbf{#1}\par\nobreak\smallskip}
+
+% --- Cỡ chữ chuẩn 11.5/13.5pt theo template ---
+\AtBeginDocument{\fontsize{11.5}{13.5}\selectfont}
+
+% --- Tiêu đề tiếng Việt cho mục lục & danh mục ---
+\ifPDFTeX
+  \addto\captionsvietnamese{%
+    \renewcommand{\contentsname}{MỤC LỤC}%
+    \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}%
+    \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}%
+    \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}%
+  }
+\else
+  \renewcommand{\contentsname}{MỤC LỤC}
+  \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
+  \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+  \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+\fi
+
+% --- Đầu trang / Chân trang ---
+\usepackage{fancyhdr}
+\setlength{\headheight}{17pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \HeaderLeft}
+\fancyhead[R]{\small \HeaderRight}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\small \HeaderLeft}%
+  \fancyhead[R]{\small \HeaderRight}%
+  \fancyfoot[C]{\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+}
+
+\begin{document}
+
+% ==============================================================================
+% TRANG BÌA (COVER PAGE - KHUNG KÉP TIKZ THEO TEMPLATE)
+% ==============================================================================
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+\draw[line width=1.6pt] ([xshift=2.0cm,yshift=-2.0cm]current page.north west) rectangle ([xshift=-1.8cm,yshift=2.0cm]current page.south east);
+\draw[line width=0.5pt] ([xshift=2.15cm,yshift=-2.15cm]current page.north west) rectangle ([xshift=-1.95cm,yshift=2.15cm]current page.south east);
+\end{tikzpicture}\par
+\centering
+\vspace*{0.6cm}
+{\large \UniversityName\par}
+{\large\bfseries \FacultyName\par}
+\vspace{1.0cm}
+% Đặt file logoBK.png vào thư mục report/figures/ hoặc report/
+\IfFileExists{figures/logoBK.png}{%
+  \includegraphics[width=2.6cm]{logoBK.png}\par
+}{%
+  \IfFileExists{logoBK.png}{%
+    \includegraphics[width=2.6cm]{logoBK.png}\par
+  }{\vspace*{2.2cm}}%
+}
+\vspace{1.2cm}
+{\LARGE\bfseries BÁO CÁO ĐỒ ÁN MÔN HỌC\par}
+\vspace{0.4cm}
+{\large HỌC PHẦN: \CourseName\par}
+\vspace{1.4cm}
+{\LARGE\bfseries PHÂN VÙNG NGỮ NGHĨA TRÊN ẢNH\par}
+\vspace{0.2cm}
+{\Large\bfseries Với tập dữ liệu PASCAL VOC 2012 + SBD:\\ Đối chứng kiến trúc CNN, Transformer phân cấp và mô hình lai\par}
+\vspace{1.5cm}
+{\large
+\begin{tabular}{@{}l@{\hspace{0.5cm}}L{9.8cm}@{}}
+Nhóm thực hiện: & \GroupMembers \\[0.2cm]
+Giảng viên hướng dẫn: & \LecturerName \\[0.2cm]
+Mã nguồn dự án: & {\small \RepoURL} \\[0.15cm]
+Kho trọng số phát hành: & {\small \ReleaseRepoURL} \\[0.15cm]
+Ứng dụng Demo (ZeroGPU): & {\small \SpaceURL} \\
+\end{tabular}\par}
+\vfill
+{\large \ReportDate\par}
+\vspace*{0.8cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+% ==============================================================================
+% PHẦN MỞ ĐẦU: TÓM TẮT, MỤC LỤC, DANH MỤC HÌNH, BẢNG & TỪ VIẾT TẮT
+% ==============================================================================
+\pagenumbering{roman}
+\input{sections/00_abstract}
+\clearpage
+
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\begin{center}
+\textbf{DANH MỤC TỪ VIẾT TẮT}
+\end{center}
+\vspace{-0.15cm}
+{\small
+\noindent\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{6.0cm}|Y|}
+\hline
+\tablehead{Viết tắt} & \tablehead{Tên đầy đủ (tiếng Anh)} & \tablehead{Ý nghĩa trong báo cáo} \\
+\hline
+mIoU & Mean Intersection over Union & Chỉ số giao trên hợp trung bình cộng dồn trên $21$ lớp \\
+\hline
+PA & Pixel Accuracy & Độ chính xác phân loại mức điểm ảnh \\
+\hline
+mDice & Mean Dice Coefficient & Hệ số Dice trung bình (tương đương F1 mức pixel) \\
+\hline
+TTA & Test-Time Augmentation & Tăng cường dữ liệu lúc suy luận (lật ngang và lấy trung bình xác suất) \\
+\hline
+CC & Connected Components & Lọc thành phần liên thông loại bỏ nhiễu vùng nhỏ \\
+\hline
+ASPP & Atrous Spatial Pyramid Pooling & Khối gộp kim tự tháp không gian giãn nở của DeepLabv3+ \\
+\hline
+MiT & Mix Transformer & Bộ mã hóa Transformer phân cấp của họ SegFormer \\
+\hline
+CI & Confidence Interval & Khoảng tin cậy thống kê (Bootstrap $95\%$ trên $1.000$ lượt lặp) \\
+\hline
+AMP / FP16 & Automatic Mixed Precision & Huấn luyện và suy luận độ chính xác hỗn hợp nửa chính xác \\
+\hline
+VRAM & Video Random Access Memory & Bộ nhớ GPU đỉnh đo trong quá trình huấn luyện / suy luận \\
+\hline
+SBD & Semantic Boundaries Dataset & Tập nhãn phân vùng mở rộng kết hợp cùng PASCAL VOC 2012 \\
+\hline
+GT & Ground Truth & Nhãn phân vùng chuẩn tham chiếu \\
+\hline
+\end{tabularx}
+}\par
+\clearpage
+
+% ==============================================================================
+% NỘI DUNG CHÍNH
+% ==============================================================================
+\pagenumbering{arabic}
+\input{sections/01_introduction}
+\input{sections/02_dataset_audit}
+\input{sections/03_methodology}
+\input{sections/04_experimental_setup}
+\input{sections/05_results_analysis}
+\input{sections/06_deployment_parity}
+\input{sections/07_conclusion}
+
+% ==============================================================================
+% TÀI LIỆU THAM KHẢO & PHỤ LỤC
+% ==============================================================================
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\clearpage
+
+\appendix
+\input{sections/08_appendix}
+
+\end{document}

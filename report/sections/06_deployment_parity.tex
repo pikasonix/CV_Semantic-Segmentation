@@ -1,0 +1,90 @@
+\chapter{Triển khai hệ thống Demo và Kiểm chứng tương đương}
+\label{ch:deployment_parity}
+
+\section{Kiến trúc đóng gói phát hành và Triển khai HF Space ZeroGPU}
+\label{sec:release_demo}
+
+Để chứng minh khả năng vận hành thực tế bên ngoài bộ dữ liệu chuẩn, nhóm đóng gói và phát hành ứng dụng tương tác Gradio (\texttt{app.py}) qua script \texttt{scripts/\allowbreak export\_release\_bundle.py} vào thư mục sạch \texttt{release\_bundle/}.
+
+\paragraph{Lý do tách riêng kho phát hành (\textit{HF Release Repo}) khỏi kho đồng bộ huấn luyện:}
+Trong giai đoạn huấn luyện trên Kaggle, hệ thống đồng bộ nền lưu các tệp \texttt{last\_sync.pt} chứa đầy đủ trọng số mô hình, trạng thái AdamW, bộ lập lịch, \texttt{GradScaler} và trạng thái RNG nhằm phục vụ \textit{Kill-and-Resume}. Nếu dùng chung kho lưu trữ đó cho ứng dụng Demo, mỗi lần dựng container trên Hugging Face Spaces sẽ kéo theo dung lượng lớn và lịch sử Git LFS cồng kềnh. Do đó, script xuất bản chỉ trích chọn đúng checkpoint \texttt{best.pt} (\texttt{state\_dict} thuần) của hạt giống có \texttt{val mIoU} tốt nhất cho từng mô hình đã hoàn tất (\texttt{status == done}), cấu hình ngoại tuyến \texttt{configs/}, lõi \texttt{seg\_core/}, bộ ảnh mẫu \texttt{samples/}, \texttt{benchmark.json} và \texttt{locked\_postprocess.json} (Bảng~\ref{tab:release_manifest}), đồng thời chạy hàm hậu kiểm \texttt{assert\_no\_\allowbreak forbidden\_files} để bảo đảm tuyệt đối không sót bất kỳ tệp \texttt{last*.pt}, \texttt{*sync*}, \texttt{.tmp} hay bộ nhớ đệm nào (\texttt{forbidden\_check\_passed = true} trong \texttt{release\_bundle/\allowbreak release\_manifest.json}).
+
+\begin{table}[htbp]
+\centering
+\caption[Danh mục 5 mô hình xuất bản trong release\_manifest.json]{Danh mục $5$ mô hình xuất bản trong \texttt{release\_bundle/release\_manifest.json} (chọn hạt giống có \texttt{val Post mIoU} cao nhất).}
+\label{tab:release_manifest}
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r r l@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Run được chọn} & \textbf{Dev mIoU} & \textbf{Val Post mIoU} & \textbf{Đường dẫn gói} \\
+\midrule
+U-Net (ResNet-34) & \texttt{bm\_unet\_r34\_s2} & $74{,}68\%$ & $73{,}26\%$ & \texttt{checkpoints/unet\_r34/best.pt} \\
+DeepLabv3+ (R50) & \texttt{bm\_deeplabv3p\_r50\_s2} & $77{,}93\%$ & $77{,}13\%$ & \texttt{checkpoints/deeplabv3plus\_r50/best.pt} \\
+SegFormer-B0 & \texttt{bm\_segformer\_b0\_s1} & $74{,}73\%$ & $74{,}21\%$ & \texttt{checkpoints/segformer\_b0/best.pt} \\
+SegFormer-B2 & \texttt{bm\_segformer\_b2\_s2} & $82{,}72\%$ & $82{,}03\%$ & \texttt{checkpoints/segformer\_b2/best.pt} \\
+U-Net (MiT-B2) & \texttt{bm\_unet\_mit\_b2\_s1} & $82{,}95\%$ & $80{,}81\%$ & \texttt{checkpoints/unet\_mit\_b2/best.pt} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Lý do thiết kế giao diện 2 thẻ và xử lý tách biệt ảnh người dùng với ảnh mẫu:}
+Ứng dụng Gradio \texttt{gr.Blocks} (\texttt{create\_demo(bundle\_dir)}) dùng chung $100\%$ hàm xử lý và suy luận từ \texttt{seg\_core/} (\texttt{demo\_utils.py}, \texttt{inference.py}, \texttt{postprocess.py}) và khóa hàng đợi \texttt{demo.queue(\allowbreak default\_concurrency\_limit=1)} để nhiều yêu cầu đồng thời không làm nhiễu phép đo thời gian:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Xử lý tách biệt nguồn ảnh:} Với ảnh do người dùng tự tải lên, \texttt{preprocess\_\allowbreak user\_image} tự động xoay đúng hướng theo siêu dữ liệu EXIF (\texttt{ImageOps.\allowbreak exif\_transpose}) và thu nhỏ song tuyến nếu cạnh dài vượt quá $1280$~px (thông báo rõ kích thước cũ/mới trên giao diện). Giới hạn $1280$~px giải quyết nút thắt bộ nhớ thực tế: nội suy tensor logits $21$ kênh \texttt{float32} lên ảnh điện thoại $4000\times 3000$ tiêu tốn $\approx 1$~GB RAM và dễ gây sập tiến trình. Ngược lại, $8$ ảnh mẫu VOC đi kèm Ground Truth (\texttt{is\_sample=True}: $4$ ca tiêu biểu và $4$ ca từ \texttt{top6\_failures.json}) được đọc nguyên bản không xoay EXIF và không thu nhỏ để bảo toàn tương đương tuyệt đối với \texttt{eval.py}.
+    \item \textbf{Thẻ 1 - Phân vùng đơn mô hình và Tách nền (Hình~\ref{fig:demo_space_tab1}):} Cho phép chọn một trong $5$ mô hình, điều chỉnh độ mờ lớp phủ $\alpha$, bật/tắt H-Flip TTA và lọc thành phần liên thông (mặc định đọc từ \texttt{locked\_\allowbreak postprocess.json}), đối chiếu trực tiếp mặt nạ trước/sau lọc, tách nền đối tượng xuất ảnh \textbf{RGBA} theo mask cứng hoặc kênh \textit{alpha mềm} lấy từ xác suất softmax, hiển thị chú giải màu kèm phần trăm diện tích, tách thời gian mô hình (\texttt{model\_ms}) với thời gian hậu xử lý (\texttt{postprocess\_ms}), tự động tra cứu dòng benchmark chính thức (\texttt{VOC val mIoU $\pm$ CI 95\%}) từ \texttt{benchmark.json} và hiển thị Ground Truth + Error Map + IoU ảnh khi chọn ảnh mẫu.
+    \item \textbf{Thẻ 2 - So sánh song song đa mô hình (Hình~\ref{fig:demo_space_tab2}):} Chạy tuần tự $3\text{-}5$ mô hình được chọn (mặc định \textit{U-Net R34}, \textit{DeepLabv3+ R50}, \textit{SegFormer-B2}) trên cùng thiết lập hậu xử lý, gói gọn toàn bộ vào \textbf{một lần cấp phát GPU duy nhất} (\texttt{@spaces.GPU(\allowbreak duration=30)}) nhằm tránh xin GPU nhiều lần trên ZeroGPU; hiển thị song song các ảnh overlay, bảng đối chiếu thời gian/tham số/số lớp phát hiện (cùng ngưỡng lọc) và bản đồ bất đồng (\textit{Disagreement Map}) giữa hai mô hình tùy chọn.
+    \item \textbf{Quản trị môi trường ZeroGPU và Phương án dự phòng rủi ro:} Phát hiện môi trường qua \texttt{SPACES\_ZERO\_GPU == 1} (trình bao \texttt{@spaces.GPU} có lớp dự phòng no-op khi chạy local), chỉ tắt warm-up tự động lúc khởi động trên ZeroGPU để tiết kiệm quota khách truy cập, dùng tệp \texttt{requirements-zerogpu.txt} (không pin \texttt{spaces} để nền tảng tự nạp, hỗ trợ \texttt{torch >= 2.8.0} đến \texttt{2.13.0} và Python $3.12$). Hệ thống còn có ba nhãn cảnh báo cố định về phạm vi $20$ lớp VOC, tính tham khảo của tốc độ Demo và mẫu chọn lọc; đồng thời hỗ trợ chạy hoàn toàn cục bộ không cần internet khi đặt \texttt{HF\_HUB\_OFFLINE=1} và đi kèm trang tĩnh dự phòng \texttt{static\_space/index.html} (chứa bảng tổng hợp, $4$ hình kết quả và khung video $2\text{-}3$ phút).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{demo_space_1-tab.png}
+\caption[Ảnh chụp màn hình Thẻ 1 ứng dụng Demo trên HF Space ZeroGPU]{Ảnh chụp màn hình Thẻ 1 (\textit{Phân vùng đơn mô hình và Tách nền}) trên Hugging Face Spaces ZeroGPU (\texttt{pikasonix/voc-seg-demo}) với mô hình \textit{SegFormer-B2} trên ảnh thực tế ngoài tập VOC ($1200\times 800$): hiển thị lớp phủ phân vùng, ảnh tách nền RGBA, mặt nạ trước/sau lọc CC, thông số suy luận FP16 và thống kê tỷ lệ diện tích các lớp.}
+\label{fig:demo_space_tab1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{demo_space_2-tab.png}
+\caption[Ảnh chụp màn hình Thẻ 2 ứng dụng Demo trên HF Space ZeroGPU]{Ảnh chụp màn hình Thẻ 2 (\textit{So sánh song song đa mô hình}) trên Hugging Face Spaces ZeroGPU cho $3$ mô hình (\textit{U-Net R34}, \textit{DeepLabv3+ R50}, \textit{SegFormer-B2}) trong cùng một lần cấp phát GPU, kèm bảng đối chiếu thời gian/tham số và bản đồ bất đồng $6{,}34\%$ điểm ảnh giữa \textit{U-Net (ResNet-34)} và \textit{SegFormer-B2}.}
+\label{fig:demo_space_tab2}
+\end{figure}
+
+Quan sát trực tiếp trên ứng dụng đang vận hành tại \SpaceURL{} (Hình~\ref{fig:demo_space_tab1} và Hình~\ref{fig:demo_space_tab2}) với một ảnh đường phố thực tế ngoài tập VOC ($1200\times 800$~px) minh họa rõ cả khả năng lẫn ranh giới thiết kế của hệ thống: ở Thẻ 1, \textit{SegFormer-B2} tách chính xác các nhóm đối tượng thuộc $20$ lớp VOC (\texttt{person} $27{,}57\%$, \texttt{pottedplant} $11{,}32\%$, \texttt{chair} $5{,}86\%$, \texttt{car} $5{,}01\%$, phần còn lại về \texttt{background} $50{,}24\%$), cho phép xuất ảnh tách nền RGBA sạch và hiển thị nguyên văn tham chiếu \texttt{VOC val (post): 81.21\% ($\pm$ 1.55 pp, CI 95\%: [78.78\%, 81.89\%])}. Ở Thẻ 2, ba mô hình chạy tuần tự trong một lần cấp phát ZeroGPU ($469{,}76$~ms, $731{,}70$~ms và $808{,}32$~ms cho phần suy luận mô hình; hậu xử lý TTA+CC đồng đều $\approx 109\text{-}118$~ms), trong khi bản đồ bất đồng chỉ ra $6{,}34\%$ điểm ảnh sai khác giữa \textit{U-Net (ResNet-34)} và \textit{SegFormer-B2} tập trung chủ yếu tại vùng biên các ghế nhựa, thân cây và xe cộ phía sau.
+
+\section{Kiểm chứng tương đương mức điểm ảnh (Pixel-level Parity)}
+\label{sec:parity_verification}
+
+\paragraph{Lý do bắt buộc phải thiết kế Parity Test:}
+Trong thực tế triển khai nhiều dự án thị giác máy tính, ứng dụng Demo thường viết lại đoạn mã tiền xử lý (như dùng \texttt{PIL.Image.resize} mặc định thay vì \texttt{Albumentations LongestMaxSize}, sai khác làm tròn kích thước đệm trung tâm, quên chuẩn hóa RGB, hoặc khác quy tắc gán nhãn lọc thành phần liên thông). Những sai lệch âm thầm đó khiến mặt nạ sinh ra trên Demo không phản ánh đúng chất lượng mô hình đã báo cáo ở Bảng Benchmark. Do đó, nhóm xây dựng \texttt{scripts/parity\_test.py} để kiểm chứng định lượng ở mức từng điểm ảnh giữa hai đường dẫn thực thi độc lập:
+\begin{gather*}
+    \text{Đường dẫn đánh giá chính thức } (\texttt{seg\_core.evaluate.run\_eval}) \\
+    \Longleftrightarrow \quad \text{Đường dẫn Demo } (\texttt{app.run\_single\_inference},\, \texttt{is\_sample=True}).
+\end{gather*}
+Theo Quyết định D8, \texttt{parity\_test.py} chặn cứng \texttt{--split val} (ném lỗi \texttt{ValueError}) và chỉ chạy trên tập con cố định $20$ ảnh lấy từ \texttt{internal dev} (\texttt{artifacts/\allowbreak parity\_dev\_20/\allowbreak splits.json}, tổng cộng $3.672.640$ điểm ảnh hợp lệ sau khi khôi phục về kích thước gốc của từng ảnh) với đúng cấu hình \texttt{tta\_cc\_0.5}. Để loại trừ trường hợp ``parity tầm thường'' (ví dụ mô hình chưa nạp trọng số chỉ dự đoán toàn lớp nền \texttt{0}), báo cáo kiểm chứng ghi nhận cả tập các lớp dự đoán khác nhau xuất hiện trên $20$ ảnh.
+
+\begin{table}[htbp]
+\centering
+\caption[Kết quả kiểm chứng Pixel Parity trên 20 ảnh dev]{Kết quả kiểm chứng Pixel Parity (\texttt{artifacts/parity\_report\_local\_cpu.json}, FP32 trên CPU \texttt{PyTorch 2.15.0+cpu}, $20$ ảnh \texttt{dev}, $3.672.640$ điểm ảnh).}
+\label{tab:parity_results}
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r c r c@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Run kiểm chứng} & \textbf{Khớp pixel} & \textbf{CM lệch max} & \textbf{$\Delta$ mIoU (pp)} & \textbf{Số lớp dự đoán} \\
+\midrule
+U-Net (ResNet-34) & \texttt{bm\_unet\_r34\_s1} & $100{,}00\%$ & $0$ & $0{,}00$ & $19 / 21$ \\
+DeepLabv3+ (R50) & \texttt{bm\_deeplabv3p\_r50\_s1} & $100{,}00\%$ & $0$ & $0{,}00$ & $20 / 21$ \\
+SegFormer-B0 & \texttt{bm\_segformer\_b0\_s1} & $100{,}00\%$ & $0$ & $0{,}00$ & $20 / 21$ \\
+SegFormer-B2 & \texttt{bm\_segformer\_b2\_s1} & $100{,}00\%$ & $0$ & $0{,}00$ & $20 / 21$ \\
+U-Net (MiT-B2) & \texttt{bm\_unet\_mit\_b2\_s1} & $100{,}00\%$ & $0$ & $0{,}00$ & $20 / 21$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Bảng~\ref{tab:parity_results} khẳng định toàn bộ $5/5$ mô hình đạt \textbf{độ trùng khớp tuyệt đối $100{,}0\%$} ($3.672.640 / 3.672.640$ điểm ảnh giống hệt nhau giữa \texttt{eval.py} và \texttt{app.py}), sai khác lớn nhất trên ma trận nhầm lẫn cộng dồn $21\times 21$ bằng đúng $0$ (\texttt{cm\_exact\_equal = true}), độ lệch mIoU bằng $0{,}0$~pp và độ phủ lớp dự đoán đạt $19\text{-}20$ lớp trên $21$ lớp VOC. Điều này bảo chứng rằng mọi kết quả trực quan mà người dùng quan sát trên ứng dụng Demo tái hiện chính xác hoàn toàn hành vi của mô hình trong bảng benchmark khoa học.
