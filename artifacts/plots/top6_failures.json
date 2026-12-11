@@ -1,0 +1,56 @@
+{
+  "run_id": "bm_segformer_b2_s1",
+  "split": "val",
+  "branch": "post",
+  "n_total_images": 1449,
+  "failures": [
+    {
+      "rank": 1,
+      "id": "2008_000763",
+      "miou": 0.10046618530558196,
+      "image": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/JPEGImages/2008_000763.jpg",
+      "mask": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/SegmentationClass/2008_000763.png",
+      "pred_mask": "/kaggle/working/artifacts/runs/bm_segformer_b2_s1/eval_val/masks_post/2008_000763.png"
+    },
+    {
+      "rank": 2,
+      "id": "2009_003343",
+      "miou": 0.1373048594312246,
+      "image": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/JPEGImages/2009_003343.jpg",
+      "mask": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/SegmentationClass/2009_003343.png",
+      "pred_mask": "/kaggle/working/artifacts/runs/bm_segformer_b2_s1/eval_val/masks_post/2009_003343.png"
+    },
+    {
+      "rank": 3,
+      "id": "2009_004099",
+      "miou": 0.14056204329713856,
+      "image": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/JPEGImages/2009_004099.jpg",
+      "mask": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/SegmentationClass/2009_004099.png",
+      "pred_mask": "/kaggle/working/artifacts/runs/bm_segformer_b2_s1/eval_val/masks_post/2009_004099.png"
+    },
+    {
+      "rank": 4,
+      "id": "2008_004562",
+      "miou": 0.18197953591271337,
+      "image": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/JPEGImages/2008_004562.jpg",
+      "mask": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/SegmentationClass/2008_004562.png",
+      "pred_mask": "/kaggle/working/artifacts/runs/bm_segformer_b2_s1/eval_val/masks_post/2008_004562.png"
+    },
+    {
+      "rank": 5,
+      "id": "2011_003182",
+      "miou": 0.19886600098899013,
+      "image": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/JPEGImages/2011_003182.jpg",
+      "mask": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/SegmentationClass/2011_003182.png",
+      "pred_mask": "/kaggle/working/artifacts/runs/bm_segformer_b2_s1/eval_val/masks_post/2011_003182.png"
+    },
+    {
+      "rank": 6,
+      "id": "2009_002390",
+      "miou": 0.207549889135255,
+      "image": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/JPEGImages/2009_002390.jpg",
+      "mask": "/kaggle/input/datasets/huanghanchina/pascal-voc-2012/VOC2012/SegmentationClass/2009_002390.png",
+      "pred_mask": "/kaggle/working/artifacts/runs/bm_segformer_b2_s1/eval_val/masks_post/2009_002390.png"
+    }
+  ]
+}

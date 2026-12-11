@@ -1,0 +1,20 @@
+{
+  "selected_parent_run_id": "bm_segformer_b2_s1",
+  "updated_runs": [
+    "ft2_segformer_b2_voc_mask",
+    "ft2_segformer_b2_aug_ctrl"
+  ],
+  "candidates": {
+    "bm_segformer_b2_s1": {
+      "status": "done",
+      "dev_miou": 0.8281425729530308,
+      "state_best_dev_miou": 0.8281425729530308
+    },
+    "bm_segformer_b2_best_recipe": {
+      "status": "skipped",
+      "dev_miou": null,
+      "state_best_dev_miou": null
+    }
+  },
+  "reason": "bm_segformer_b2_best_recipe has status='skipped'; defaulting ft2 parent_run_id to bm_segformer_b2_s1."
+}

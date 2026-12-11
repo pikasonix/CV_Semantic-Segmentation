@@ -1,0 +1,103 @@
+{
+  "use_tta": true,
+  "use_cc_filter": true,
+  "min_area_pct": 0.5,
+  "tuned_on_run": "bm_segformer_b2_s1",
+  "split": "dev",
+  "n_images": 500,
+  "selected_config": "tta_cc_0.5",
+  "bird_bottle_protection_pp": 0.5,
+  "candidates": [
+    {
+      "name": "raw",
+      "use_tta": false,
+      "use_cc_filter": false,
+      "min_area_pct": 0.0,
+      "miou": 0.8281425729530308,
+      "bird_iou": 0.9634800021906943,
+      "bottle_iou": 0.7831071432504562,
+      "delta_miou_vs_tta_pp": -0.48321231902609396,
+      "delta_bird_pp_vs_tta": -0.15778854483646798,
+      "delta_bottle_pp_vs_tta": -0.7753700001061015,
+      "passes_protection": false,
+      "eligible_for_selection": false
+    },
+    {
+      "name": "tta",
+      "use_tta": true,
+      "use_cc_filter": false,
+      "min_area_pct": 0.0,
+      "miou": 0.8329746961432918,
+      "bird_iou": 0.965057887639059,
+      "bottle_iou": 0.7908608432515172,
+      "delta_miou_vs_tta_pp": 0.0,
+      "delta_bird_pp_vs_tta": 0.0,
+      "delta_bottle_pp_vs_tta": 0.0,
+      "passes_protection": true,
+      "eligible_for_selection": false
+    },
+    {
+      "name": "tta_cc_0.05",
+      "use_tta": true,
+      "use_cc_filter": true,
+      "min_area_pct": 0.05,
+      "miou": 0.8330600266503662,
+      "bird_iou": 0.9651965010837413,
+      "bottle_iou": 0.7914788952346957,
+      "delta_miou_vs_tta_pp": 0.008533050707437706,
+      "delta_bird_pp_vs_tta": 0.013861344468235615,
+      "delta_bottle_pp_vs_tta": 0.06180519831785469,
+      "passes_protection": true,
+      "eligible_for_selection": true
+    },
+    {
+      "name": "tta_cc_0.1",
+      "use_tta": true,
+      "use_cc_filter": true,
+      "min_area_pct": 0.1,
+      "miou": 0.833082428050174,
+      "bird_iou": 0.9653594394261461,
+      "bottle_iou": 0.792239690227696,
+      "delta_miou_vs_tta_pp": 0.010773190688218026,
+      "delta_bird_pp_vs_tta": 0.03015517870871287,
+      "delta_bottle_pp_vs_tta": 0.1378846976178849,
+      "passes_protection": true,
+      "eligible_for_selection": true
+    },
+    {
+      "name": "tta_cc_0.25",
+      "use_tta": true,
+      "use_cc_filter": true,
+      "min_area_pct": 0.25,
+      "miou": 0.8332854400942079,
+      "bird_iou": 0.9653689156046721,
+      "bottle_iou": 0.7928490320126641,
+      "delta_miou_vs_tta_pp": 0.031074395091612583,
+      "delta_bird_pp_vs_tta": 0.031102796561310875,
+      "delta_bottle_pp_vs_tta": 0.1988188761146925,
+      "passes_protection": true,
+      "eligible_for_selection": true
+    },
+    {
+      "name": "tta_cc_0.5",
+      "use_tta": true,
+      "use_cc_filter": true,
+      "min_area_pct": 0.5,
+      "miou": 0.8334663163421939,
+      "bird_iou": 0.9657697960011036,
+      "bottle_iou": 0.7949529183135087,
+      "delta_miou_vs_tta_pp": 0.04916201989021429,
+      "delta_bird_pp_vs_tta": 0.07119083620445998,
+      "delta_bottle_pp_vs_tta": 0.4092075061991496,
+      "passes_protection": true,
+      "eligible_for_selection": true
+    }
+  ],
+  "densecrf": {
+    "enabled": false,
+    "available": false,
+    "n_images": 0,
+    "warning": null,
+    "metrics": null
+  }
+}

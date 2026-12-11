@@ -1,0 +1,50 @@
+[
+  {
+    "id": "2010_003468",
+    "category": "typical",
+    "image": "2010_003468.jpg",
+    "mask": "2010_003468.png"
+  },
+  {
+    "id": "2010_004815",
+    "category": "typical",
+    "image": "2010_004815.jpg",
+    "mask": "2010_004815.png"
+  },
+  {
+    "id": "2008_007994",
+    "category": "typical",
+    "image": "2008_007994.jpg",
+    "mask": "2008_007994.png"
+  },
+  {
+    "id": "2010_003854",
+    "category": "typical",
+    "image": "2010_003854.jpg",
+    "mask": "2010_003854.png"
+  },
+  {
+    "id": "2008_000763",
+    "category": "failure",
+    "image": "2008_000763.jpg",
+    "mask": "2008_000763.png"
+  },
+  {
+    "id": "2009_003343",
+    "category": "failure",
+    "image": "2009_003343.jpg",
+    "mask": "2009_003343.png"
+  },
+  {
+    "id": "2009_004099",
+    "category": "failure",
+    "image": "2009_004099.jpg",
+    "mask": "2009_004099.png"
+  },
+  {
+    "id": "2008_004562",
+    "category": "failure",
+    "image": "2008_004562.jpg",
+    "mask": "2008_004562.png"
+  }
+]
