@@ -1,4 +1,4 @@
-"""Background HF Hub synchronization and download helpers (P2.4)."""
+"""Đồng bộ và tải file từ HF Hub chạy nền (P2.4)."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def download_best_from_hub(
     repo_id: str | None = None,
     offline: bool | None = None,
 ) -> Path:
-    """Download <parent_run_id>/best.pt from private HF Hub repo to dest."""
+    """Tải <parent_run_id>/best.pt từ private HF Hub repo về dest."""
     resolved_repo = repo_id or os.environ.get("HF_SYNC_REPO_ID")
     if not resolved_repo:
         raise RuntimeError(
@@ -87,7 +87,7 @@ def download_last_sync_from_hub(
     repo_id: str | None = None,
     offline: bool | None = None,
 ) -> Path:
-    """Download <run_id>/last_sync.pt from private HF Hub repo to dest."""
+    """Tải <run_id>/last_sync.pt từ private HF Hub repo về dest."""
     resolved_repo = repo_id or os.environ.get("HF_SYNC_REPO_ID")
     if not resolved_repo:
         raise RuntimeError(
@@ -102,7 +102,7 @@ def download_last_sync_from_hub(
 
 
 class HFSyncManager:
-    """Manages non-blocking snapshot/best/state uploads and clean join/squash on exit."""
+    """Quản lý upload snapshot/best/state bất đồng bộ và join/squash sạch sẽ khi kết thúc."""
 
     def __init__(
         self,
@@ -199,7 +199,7 @@ class HFSyncManager:
         repo_id: str | None = None,
         run_id: str | None = None,
     ) -> Path:
-        """Copy last.pt -> last_sync.pt atomically and upload (with state.json) in background."""
+        """Copy atomic last.pt -> last_sync.pt rồi upload nền (kèm state.json)."""
         src = Path(last_pt_path)
         sync_copy = src.parent / "last_sync.pt"
         _atomic_copy(src, sync_copy)
@@ -227,7 +227,7 @@ class HFSyncManager:
         repo_id: str | None = None,
         run_id: str | None = None,
     ) -> Path:
-        """Upload best.pt (with state.json) in background thread when dev mIoU improves."""
+        """Upload nền best.pt (kèm state.json) khi dev mIoU cải thiện."""
         src = Path(best_pt_path)
         sync_copy = src.parent / "best_sync.pt"
         _atomic_copy(src, sync_copy)
@@ -255,7 +255,7 @@ class HFSyncManager:
         repo_id: str | None = None,
         run_id: str | None = None,
     ) -> Path | None:
-        """Copy state.json -> state_sync.json atomically and upload in background thread."""
+        """Copy atomic state.json -> state_sync.json rồi upload nền."""
         src = Path(state_json_path)
         if not src.exists():
             return None
@@ -281,7 +281,7 @@ class HFSyncManager:
         repo_id: str | None = None,
         join_timeout: float = 180.0,
     ) -> None:
-        """Wait for any active upload thread to complete, optionally squashing HF history."""
+        """Chờ thread upload đang chạy hoàn tất, tùy chọn squash lịch sử commit trên HF."""
         with self._lock:
             thread = self.upload_thread
         if thread is not None:
@@ -320,7 +320,7 @@ def sync_snapshot_async(
     dry_run: bool = False,
     offline: bool | None = None,
 ) -> tuple[HFSyncManager, Path]:
-    """Module-level helper to copy last.pt -> last_sync.pt and upload asynchronously."""
+    """Hàm tiện ích cấp module để copy last.pt -> last_sync.pt và upload bất đồng bộ."""
     mgr = manager or HFSyncManager(repo_id=repo_id, dry_run=dry_run, offline=offline)
     sync_path = mgr.sync_snapshot_async(last_pt_path=last_pt_path, repo_id=repo_id, run_id=run_id)
     return mgr, sync_path
@@ -334,7 +334,7 @@ def sync_best_async(
     dry_run: bool = False,
     offline: bool | None = None,
 ) -> tuple[HFSyncManager, Path]:
-    """Module-level helper to upload best.pt asynchronously."""
+    """Hàm tiện ích cấp module để upload best.pt bất đồng bộ."""
     mgr = manager or HFSyncManager(repo_id=repo_id, dry_run=dry_run, offline=offline)
     sync_path = mgr.sync_best_async(best_pt_path=best_pt_path, repo_id=repo_id, run_id=run_id)
     return mgr, sync_path
@@ -348,7 +348,7 @@ def sync_state_async(
     dry_run: bool = False,
     offline: bool | None = None,
 ) -> tuple[HFSyncManager, Path | None]:
-    """Module-level helper to upload state.json asynchronously."""
+    """Hàm tiện ích cấp module để upload state.json bất đồng bộ."""
     mgr = manager or HFSyncManager(repo_id=repo_id, dry_run=dry_run, offline=offline)
     sync_path = mgr.sync_state_async(
         state_json_path=state_json_path, repo_id=repo_id, run_id=run_id
@@ -362,7 +362,7 @@ def finalize_and_join(
     repo_id: str | None = None,
     join_timeout: float = 180.0,
 ) -> Any:
-    """Wait for upload thread completion and optionally squash repository history."""
+    """Chờ thread upload hoàn tất và tùy chọn squash lịch sử repo."""
     if manager is None:
         return None
     manager.finalize_and_join(squash=squash, repo_id=repo_id, join_timeout=join_timeout)

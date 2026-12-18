@@ -1,10 +1,10 @@
-"""Single-GPU speed, Peak VRAM, Params, and FlopCounterMode GFLOPs benchmark (P3B.3)."""
+"""Benchmark tốc độ, Peak VRAM, Params và GFLOPs (FlopCounterMode) trên 1 GPU (P3B.3)."""
 
 from __future__ import annotations
 
 import os
 
-# Enforce single-GPU execution by default before importing torch
+# Mặc định ép chạy trên 1 GPU trước khi import torch
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
 
 import argparse  # noqa: E402
@@ -44,7 +44,7 @@ def _measure_branch(
     measure_iters: int,
     use_perf_counter: bool,
 ) -> dict[str, Any]:
-    """Benchmark either FP32 or FP16 branch with isolated peak VRAM reset."""
+    """Benchmark nhánh FP32 hoặc FP16 với reset Peak VRAM độc lập."""
     is_cuda = torch_device.type == "cuda" and torch.cuda.is_available()
     amp_enabled = bool(use_fp16 and is_cuda)
 
@@ -96,7 +96,7 @@ def _measure_branch(
 
 
 def _count_flops(model: torch.nn.Module, x: torch.Tensor) -> float:
-    """Measure forward FLOPs using torch.utils.flop_counter.FlopCounterMode."""
+    """Đo FLOPs lượt forward bằng torch.utils.flop_counter.FlopCounterMode."""
     model.eval()
     flop_counter = FlopCounterMode(display=False)
     with torch.inference_mode(), flop_counter:
@@ -116,7 +116,7 @@ def run_speed_benchmark(
     out_path: Path | str | None = None,
     smoke: bool = False,
 ) -> dict[str, Any]:
-    """Run speed, VRAM, params, and GFLOPs benchmark for all requested models."""
+    """Chạy benchmark tốc độ, VRAM, params và GFLOPs cho tất cả model được yêu cầu."""
     _ensure_repo_root()
     from seg_core.constants import NUM_CLASSES
     from seg_core.models import build_model
@@ -152,7 +152,7 @@ def run_speed_benchmark(
         x = torch.randn(1, 3, int(img_size), int(img_size), device=torch_device)
         gflops = _count_flops(model, x)
 
-        # Separate peak memory reset before FP32 branch
+        # Reset peak memory tách biệt trước nhánh FP32
         if is_cuda:
             torch.cuda.reset_peak_memory_stats(torch_device)
         fp32_res = _measure_branch(
@@ -167,7 +167,7 @@ def run_speed_benchmark(
 
         fp16_res: dict[str, Any] | None = None
         if is_cuda and not smoke:
-            # Separate peak memory reset before FP16 branch
+            # Reset peak memory tách biệt trước nhánh FP16
             torch.cuda.reset_peak_memory_stats(torch_device)
             fp16_res = _measure_branch(
                 model=model,

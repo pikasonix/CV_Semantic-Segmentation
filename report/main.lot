@@ -1,0 +1,24 @@
+\babel@toc {vietnamese}{}\relax 
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {1.1}{\ignorespaces Đối chiếu các bài toán thị giác máy tính và định vị phạm vi của Semantic Segmentation.}}{1}{table.caption.5}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Đối chiếu các tập dữ liệu phân vùng ngữ nghĩa công khai và lý do lựa chọn PASCAL VOC 2012 + SBD.}}{4}{table.caption.7}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Phân chia các tập dữ liệu và vai trò trong quy trình thực nghiệm chống rò rỉ.}}{5}{table.caption.8}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Tổng quan $5$ kiến trúc mô hình được cài đặt và đối chứng trong đồ án.}}{7}{table.caption.11}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Khóa cứng phiên bản phần cứng và thư viện theo từng giai đoạn thực nghiệm.}}{12}{table.caption.17}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Kết quả $8$ run Ablation trên \textit {SegFormer-B0} ($30$ epoch) đánh giá trên \textbf {\texttt {internal dev}} ($500$ ảnh, nhánh Raw).}}{15}{table.caption.24}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Kết quả kiểm định Cổng phụ thuộc D12 trên internal dev}}{16}{table.caption.26}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Kết quả quét lưới $6$ cấu hình hậu xử lý bằng \texttt {bm\_segformer\_b2\_s1} trên \textbf {\texttt {internal dev}} ($500$ ảnh).}}{16}{table.caption.27}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Bảng Benchmark chính thức trên VOC val (1.449 ảnh)}}{17}{table.caption.29}%
+\contentsline {table}{\numberline {5.5}{\ignorespaces Kiểm định Bootstrap CI $95\%$ ghép cặp ($\Delta \text {mIoU} = \text {Hàng} - \text {Cột}$, đơn vị điểm phần trăm) trên \textbf {\texttt {VOC val}} nhánh Post.}}{17}{table.caption.32}%
+\contentsline {table}{\numberline {5.6}{\ignorespaces Hiệu năng suy luận của $5$ kiến trúc trên $1\times $ NVIDIA Tesla T4 ($512\times 512$, batch $= 1$, $60$ warmup + $300$ vòng đo). Lưu ý: GFLOPs đo bằng \texttt {FlopCounterMode} ($\approx 2\times $ GMACs).}}{18}{table.caption.35}%
+\contentsline {table}{\numberline {5.7}{\ignorespaces Danh sách Top-$6$ ca thất bại nặng nhất của \texttt {bm\_segformer\_b2\_s1} trên \texttt {VOC val} (nhánh \texttt {post}).}}{24}{table.caption.42}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Danh mục 5 mô hình xuất bản trong release\_manifest.json}}{25}{table.caption.44}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Kết quả kiểm chứng Pixel Parity trên 20 ảnh dev}}{27}{table.caption.49}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {A.1}{\ignorespaces Tổng hợp chi tiết toàn bộ $19$ run trong hệ thống thực nghiệm (trích từ \texttt {artifacts/runs\_merged.json} và \texttt {eval\_val/summary.json}).}}{33}{table.caption.51}%

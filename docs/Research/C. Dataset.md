@@ -3,6 +3,7 @@
 Việc chọn bộ dữ liệu công khai quyết định trực tiếp đến khả năng hoàn tất benchmark. Dữ liệu quá ít ảnh như Penn-Fudan (chỉ 170 ảnh, 345 cá thể người đi bộ) không đủ ý nghĩa thống kê để kiểm chứng thay đổi kiến trúc, trong khi các tập quy mô quá lớn như MS COCO 2017 (118,287 ảnh train) hoặc ADE20K (150 lớp dài đuôi) nhanh chóng làm cạn hạn mức GPU miễn phí.
 ![[Pasted image 20261206162410.png]]
 Bảng dưới đây đối chiếu năm tập dữ liệu phù hợp nhất (cùng nhóm quy mô lớn làm hệ quy chiếu) về kích thước, loại nhãn, bản quyền, cách tải và tính trực quan khi trình diễn (_lưu ý: thời gian huấn luyện trên GPU T4 dưới đây là ước lượng quy hoạch phục vụ lập tiến độ, không phải số đo chuẩn cố định_):
+![[Pasted image 20261213141147.png]]
 
 |**Dataset**|**Quy mô & Split chuẩn**|**Số lớp & Loại nhãn**|**Giấy phép (License)**|**Cách tải & Lưu ý kỹ thuật**|**Độ khó & Thời gian train ước lượng (1× T4, FP16)**|**Mức độ phù hợp Demo**|
 |---|---|---|---|---|---|---|

@@ -1,4 +1,4 @@
-"""Static runs.json loader and atomic per-run state.json I/O (D6)."""
+"""Đọc spec tĩnh runs.json và đọc/ghi atomic state.json cho từng run (D6)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ STATE_FIELDS_DEFAULT: dict[str, Any] = {
 
 
 def get_artifacts_dir(artifacts_dir: Path | str | None = None) -> Path:
-    """Resolve artifacts root from --artifacts-dir, SEG_ARTIFACTS_DIR, or 'artifacts'."""
+    """Xác định thư mục artifacts từ --artifacts-dir, SEG_ARTIFACTS_DIR hoặc 'artifacts'."""
     if artifacts_dir is not None:
         return Path(artifacts_dir)
     env_dir = os.environ.get("SEG_ARTIFACTS_DIR", "").strip()
@@ -36,7 +36,7 @@ def get_artifacts_dir(artifacts_dir: Path | str | None = None) -> Path:
 
 
 def load_spec(runs_path: Path | str = DEFAULT_RUNS_PATH) -> dict[str, Any]:
-    """Load static runs.json specification (read-only)."""
+    """Đọc file spec tĩnh runs.json (chỉ đọc)."""
     path = Path(runs_path)
     if not path.exists():
         raise FileNotFoundError(f"Spec file not found: {path}")
@@ -44,7 +44,7 @@ def load_spec(runs_path: Path | str = DEFAULT_RUNS_PATH) -> dict[str, Any]:
 
 
 def resolve_run(run_id: str, runs_path: Path | str = DEFAULT_RUNS_PATH) -> dict[str, Any]:
-    """Resolve a run's configuration by merging spec defaults with run overrides."""
+    """Tổng hợp cấu hình của một run bằng cách gộp defaults với phần ghi đè riêng."""
     spec = load_spec(runs_path)
     defaults = spec.get("defaults", {})
     for raw_run in spec.get("runs", []):
@@ -54,23 +54,23 @@ def resolve_run(run_id: str, runs_path: Path | str = DEFAULT_RUNS_PATH) -> dict[
 
 
 def list_run_ids(runs_path: Path | str = DEFAULT_RUNS_PATH) -> list[str]:
-    """Return ordered list of run_ids from runs.json."""
+    """Trả về danh sách run_id theo thứ tự trong runs.json."""
     spec = load_spec(runs_path)
     return [r["run_id"] for r in spec.get("runs", [])]
 
 
 def run_dir_for(run_id: str, artifacts_dir: Path | str | None = None) -> Path:
-    """Return directory path artifacts/runs/<run_id>."""
+    """Trả về đường dẫn thư mục artifacts/runs/<run_id>."""
     return get_artifacts_dir(artifacts_dir) / "runs" / run_id
 
 
 def state_path_for(run_id: str, artifacts_dir: Path | str | None = None) -> Path:
-    """Return path artifacts/runs/<run_id>/state.json."""
+    """Trả về đường dẫn artifacts/runs/<run_id>/state.json."""
     return run_dir_for(run_id, artifacts_dir) / "state.json"
 
 
 def default_state(run_id: str) -> dict[str, Any]:
-    """Build initial per-run state dictionary with all D6 fields."""
+    """Khởi tạo dict state mặc định cho run với đầy đủ các trường theo D6."""
     state = dict(STATE_FIELDS_DEFAULT)
     state["lib_versions"] = {}
     state["run_id"] = run_id
@@ -78,7 +78,7 @@ def default_state(run_id: str) -> dict[str, Any]:
 
 
 def atomic_write_json(path: Path | str, data: Any) -> Path:
-    """Atomically write JSON via <path>.tmp -> flush -> fsync -> os.replace."""
+    """Ghi JSON atomic qua <path>.tmp -> flush -> fsync -> os.replace."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = Path(f"{target}.tmp")
@@ -97,7 +97,7 @@ def atomic_write_json(path: Path | str, data: Any) -> Path:
 
 
 def read_state(run_id: str, artifacts_dir: Path | str | None = None) -> dict[str, Any]:
-    """Read per-run state.json, returning defaults if not yet created."""
+    """Đọc state.json của run, trả về giá trị mặc định nếu file chưa tồn tại."""
     path = state_path_for(run_id, artifacts_dir)
     base = default_state(run_id)
     if not path.exists():
@@ -113,7 +113,7 @@ def write_state(
     state: dict[str, Any],
     artifacts_dir: Path | str | None = None,
 ) -> Path:
-    """Write full per-run state atomically to artifacts/runs/<run_id>/state.json."""
+    """Ghi atomic toàn bộ state của run vào artifacts/runs/<run_id>/state.json."""
     merged = {**default_state(run_id), **state, "run_id": run_id}
     path = state_path_for(run_id, artifacts_dir)
     return atomic_write_json(path, merged)
@@ -124,7 +124,7 @@ def update_state(
     updates: dict[str, Any],
     artifacts_dir: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Read-modify-write per-run state atomically."""
+    """Đọc-sửa-ghi atomic state của run."""
     current = read_state(run_id, artifacts_dir)
     current.update(updates)
     write_state(run_id, current, artifacts_dir)

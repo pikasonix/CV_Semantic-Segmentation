@@ -1,4 +1,4 @@
-"""Merge static runs.json spec with multiple per-run state directories (D6)."""
+"""Gộp spec tĩnh runs.json với nhiều thư mục state của từng run (D6)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ STATUS_PRIORITY = {
 
 
 def _find_state_file(state_dir: Path, run_id: str) -> Path | None:
-    """Locate state.json under <dir>/runs/<run_id>/state.json or <dir>/<run_id>/state.json."""
+    """Tìm state.json trong <dir>/runs/<run_id>/state.json hoặc <dir>/<run_id>/state.json."""
     cand_nested = state_dir / "runs" / run_id / "state.json"
     if cand_nested.exists():
         return cand_nested
@@ -47,7 +47,7 @@ def merge_runs(
     state_dirs: list[Path],
     out_path: Path,
 ) -> dict[str, Any]:
-    """Merge static runs.json with per-run state.json across multiple state directories."""
+    """Gộp runs.json tĩnh với state.json của từng run từ nhiều thư mục state."""
     _ensure_repo_root()
     from seg_core.runs_io import atomic_write_json, default_state, load_spec
 

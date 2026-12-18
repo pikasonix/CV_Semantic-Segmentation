@@ -1,4 +1,4 @@
-"""Check D12 Dependency Gate across the 8 ablation_b0 runs."""
+"""Kiểm tra Dependency Gate (D12) trên 8 run ablation_b0."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def _verify_ablation_homogeneity(
     run_ids: tuple[str, ...],
     artifacts_dir: Path,
 ) -> dict[str, dict[str, Any]]:
-    """Ensure all 8 ablation_b0 runs share identical platform, gpu_name, and lib_versions."""
+    """Đảm bảo cả 8 run ablation_b0 có cùng platform, gpu_name và lib_versions."""
     _ensure_repo_root()
     from seg_core.runs_io import read_state, state_path_for
 
@@ -84,7 +84,7 @@ def check_dependency_gate(
     n_resamples: int = 1000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Evaluate D12 Dependency Gate on dev raw confusion matrices and write gate_decision.json."""
+    """Đánh giá Dependency Gate (D12) trên confusion matrix raw tập dev, ghi gate_decision.json."""
     _ensure_repo_root()
     from seg_core.metrics import metrics_from_confusion_matrix, paired_bootstrap_delta_ci
     from seg_core.runs_io import (

@@ -1,4 +1,4 @@
-"""Albumentations transforms, PadMeta, sentinel self-check, and D11 seeding."""
+"""Biến đổi ảnh/mask với Albumentations, PadMeta, tự kiểm tra biên pad và seed (D11)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from seg_core.constants import IGNORE_INDEX, IMAGENET_MEAN, IMAGENET_STD
 
 @dataclass(frozen=True)
 class PadMeta:
-    """Geometry metadata for reversing LongestMaxSize + center PadIfNeeded."""
+    """Thông tin hình học để khôi phục ảnh sau bước LongestMaxSize + PadIfNeeded ở giữa."""
 
     orig_h: int
     orig_w: int
@@ -30,7 +30,7 @@ class PadMeta:
 
 
 def _build_pad_if_needed(h: int, w: int) -> A.PadIfNeeded:
-    """Build PadIfNeeded compatible with both Albumentations 1.x and 2.x."""
+    """Tạo PadIfNeeded cho cả Albumentations (ảnh pad 0, mask pad 255)."""
     sig = inspect.signature(A.PadIfNeeded.__init__).parameters
     kwargs: dict[str, Any] = {
         "min_height": h,
@@ -48,7 +48,7 @@ def _build_pad_if_needed(h: int, w: int) -> A.PadIfNeeded:
 
 
 def seed_transform(tf: A.Compose, seed: int) -> None:
-    """Seed an Albumentations Compose pipeline deterministically (D11)."""
+    """Đặt seed cố định cho pipeline Albumentations Compose để tái lập kết quả (D11)."""
     seed_int = int(seed)
     if hasattr(tf, "set_random_seed"):
         tf.set_random_seed(seed_int)
@@ -57,7 +57,7 @@ def seed_transform(tf: A.Compose, seed: int) -> None:
 
 
 def compute_pad_meta(orig_h: int, orig_w: int, eval_size: int) -> PadMeta:
-    """Compute exact LongestMaxSize + center PadIfNeeded geometry."""
+    """Tính kích thước sau resize và viền pad ở giữa của LongestMaxSize + PadIfNeeded."""
     if orig_h <= 0 or orig_w <= 0 or eval_size <= 0:
         raise ValueError(f"Dimensions must be positive, got ({orig_h}, {orig_w}), {eval_size}")
 
@@ -91,7 +91,7 @@ def verify_eval_pad_alignment(
     eval_size: int,
     sentinel_hw: tuple[int, int] = (121, 199),
 ) -> None:
-    """Runtime self-check with odd-sized sentinel mask to verify PadMeta matches Albumentations."""
+    """Tự kiểm tra lúc chạy bằng mask lẻ để đảm bảo PadMeta khớp với Albumentations."""
     sh, sw = sentinel_hw
     dummy_img = np.zeros((sh, sw, 3), dtype=np.uint8)
     sentinel_mask = np.zeros((sh, sw), dtype=np.uint8)
@@ -132,7 +132,7 @@ def verify_eval_pad_alignment(
             f"at size {eval_size}: actual={actual}, expected={target}"
         )
 
-    # Confirm all padded border pixels are strictly IGNORE_INDEX (255)
+    # Xác nhận toàn bộ pixel viền được pad thêm đều mang giá trị IGNORE_INDEX (255)
     outside = np.ones_like(padded_mask, dtype=bool)
     outside[
         expected.pad_top : eval_size - expected.pad_bottom,
@@ -143,7 +143,7 @@ def verify_eval_pad_alignment(
 
 
 def build_train_transforms(img_size: int = 512, aug_mode: str = "full") -> A.Compose:
-    """Build training augmentation pipeline ('full' or 'basic')."""
+    """Tạo pipeline tăng cường dữ liệu khi train ('full' hoặc 'basic')."""
     if aug_mode == "full":
         ops = [
             A.LongestMaxSize(max_size=img_size),
@@ -171,7 +171,7 @@ def build_train_transforms(img_size: int = 512, aug_mode: str = "full") -> A.Com
 
 
 def build_eval_transform(eval_size: int = 512) -> A.Compose:
-    """Build deterministic eval transform (image-only resize/pad) with sentinel self-check."""
+    """Tạo pipeline đánh giá cố định (chỉ resize/pad, không augment) kèm kiểm tra biên pad."""
     geom_ops = [
         A.LongestMaxSize(max_size=eval_size),
         _build_pad_if_needed(eval_size, eval_size),
@@ -192,7 +192,7 @@ def apply_eval_transform(
     eval_size: int = 512,
     eval_tf: A.Compose | None = None,
 ) -> tuple[Any, PadMeta]:
-    """Transform an RGB uint8 image for evaluation and return (tensor_3hw, PadMeta)."""
+    """Áp dụng transform đánh giá cho ảnh RGB uint8 và trả về (tensor_3hw, PadMeta)."""
     orig_h, orig_w = image_np.shape[:2]
     tf = eval_tf if eval_tf is not None else build_eval_transform(eval_size)
     out = tf(image=image_np)

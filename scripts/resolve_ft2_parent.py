@@ -1,4 +1,4 @@
-"""Resolve parent_run_id for ft2_* runs after B2 candidates finish dev eval (D12, P3A.4)."""
+"""Chốt parent_run_id cho các run ft2_* sau khi các ứng viên B2 chấm xong tập dev (D12, P3A.4)."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ FT2_RUN_IDS = ("ft2_segformer_b2_voc_mask", "ft2_segformer_b2_aug_ctrl")
 
 
 def _read_dev_miou(run_id: str, artifacts_dir: Path) -> float:
-    """Read dev raw mIoU from eval_dev/summary.json or eval_dev/per_image_cm_raw.npy."""
+    """Đọc raw mIoU trên dev từ eval_dev/summary.json hoặc eval_dev/per_image_cm_raw.npy."""
     _ensure_repo_root()
     from seg_core.metrics import metrics_from_confusion_matrix
     from seg_core.runs_io import run_dir_for
@@ -56,7 +56,7 @@ def resolve_ft2_parent(
     artifacts_dir: Path | str | None = None,
     out_path: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Select higher dev mIoU between bm_segformer_b2_s1 and bm_segformer_b2_best_recipe."""
+    """Chọn run có dev mIoU cao hơn giữa bm_segformer_b2_s1 và bm_segformer_b2_best_recipe."""
     _ensure_repo_root()
     from scripts.validate_runs import validate_runs_data
     from seg_core.runs_io import atomic_write_json, get_artifacts_dir, load_spec, read_state

@@ -1,4 +1,4 @@
-"""50-iteration smoke test measuring throughput, VRAM, GPU util, and ETA (P2.7)."""
+"""Smoke test 50 iteration đo throughput, VRAM, GPU util và ETA (P2.7)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def _ensure_repo_root() -> None:
 
 
 def query_gpu_utilization() -> float | None:
-    """Query GPU utilization (%) via NVML or nvidia-smi; return None if unavailable."""
+    """Truy vấn % sử dụng GPU qua NVML hoặc nvidia-smi; trả về None nếu không khả dụng."""
     try:
         import pynvml  # type: ignore[import-not-found]
 
@@ -60,7 +60,7 @@ def run_smoke_test(
     artifacts_dir: Path | str | None = None,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Run N training iterations, measure throughput & VRAM, and write smoke_report.json."""
+    """Chạy N iteration training, đo throughput & VRAM rồi ghi smoke_report.json."""
     _ensure_repo_root()
     from seg_core.constants import NUM_CLASSES
     from seg_core.losses import build_loss
@@ -143,7 +143,7 @@ def run_smoke_test(
     )
     recommend_copy_to_temp = bool(gpu_util_pct is not None and gpu_util_pct < 70.0)
 
-    # Estimate 40-epoch run duration (10,082 train_final images / 8 = 1,260 iters/epoch)
+    # Ước lượng thời gian chạy 40 epoch (10,082 ảnh train_final / 8 = 1,260 iters/epoch)
     iters_per_epoch_full = 10082 // max(1, resolved_bs)
     raw_40ep_hours = (40.0 * iters_per_epoch_full / max(1e-6, it_per_sec)) / 3600.0
 

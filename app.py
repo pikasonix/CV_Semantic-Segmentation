@@ -65,7 +65,7 @@ NO_BENCHMARK_TEXT = "Chưa có số liệu chính thức - bản dựng thử ng
 
 @dataclass(frozen=True)
 class ModelSpec:
-    """Metadata: demo model variant"""
+    """Metadata của một biến thể model trên demo."""
 
     key: str
     label: str
@@ -139,12 +139,12 @@ ALL_MODEL_SPECS: dict[str, ModelSpec] = {
 
 
 def is_zerogpu_env() -> bool:
-    """Detect Hugging Face Spaces ZeroGPU runtime"""
+    """Kiểm tra môi trường Hugging Face Spaces ZeroGPU."""
     return os.getenv("SPACES_ZERO_GPU") == "1"
 
 
 def _find_local_checkpoint(bundle_dir: Path, spec: ModelSpec) -> Path | None:
-    """Search standard local release bundle locations for a model's best.pt."""
+    """Tìm best.pt của model trong các đường dẫn chuẩn của bundle cục bộ."""
     candidates = [
         bundle_dir / "checkpoints" / spec.key / "best.pt",
         bundle_dir / "checkpoints" / f"{spec.key}.pt",
@@ -161,7 +161,7 @@ def _find_local_checkpoint(bundle_dir: Path, spec: ModelSpec) -> Path | None:
 
 
 def _resolve_checkpoint_path(bundle_dir: Path, spec: ModelSpec) -> Path | None:
-    """Resolve checkpoint locally first, then optionally download from HF release repo."""
+    """Tìm checkpoint cục bộ trước, nếu không có thì tải từ HF release repo."""
     local_ckpt = _find_local_checkpoint(bundle_dir, spec)
     if local_ckpt is not None:
         return local_ckpt
@@ -201,7 +201,7 @@ def _resolve_checkpoint_path(bundle_dir: Path, spec: ModelSpec) -> Path | None:
 
 
 def load_benchmark_data(bundle_dir: Path) -> dict[str, Any] | None:
-    """Load benchmark.json from bundle_dir if present."""
+    """Đọc benchmark.json trong bundle_dir nếu tồn tại."""
     for candidate in (
         bundle_dir / "benchmark.json",
         bundle_dir / "artifacts" / "benchmark.json",
@@ -215,7 +215,7 @@ def load_benchmark_data(bundle_dir: Path) -> dict[str, Any] | None:
 
 
 def load_locked_postprocess(bundle_dir: Path) -> dict[str, Any]:
-    """Load locked_postprocess.json defaults from bundle_dir if present."""
+    """Đọc cấu hình mặc định từ locked_postprocess.json trong bundle_dir nếu tồn tại."""
     defaults: dict[str, Any] = {
         "use_tta": True,
         "use_cc_filter": True,
@@ -258,7 +258,7 @@ def _resolve_sample_file(raw_path: str | None, bundle_dir: Path) -> Path | None:
 
 
 def discover_samples(bundle_dir: Path) -> list[dict[str, Any]]:
-    """Discover 6-8 curated sample images (typical + top6_failures) with optional GT."""
+    """Tìm 6-8 ảnh mẫu chọn lọc (tiêu biểu + top6_failures) kèm GT nếu có."""
     samples: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
 
@@ -375,7 +375,7 @@ def discover_samples(bundle_dir: Path) -> list[dict[str, Any]]:
 
 
 def _lookup_benchmark_line(benchmark: dict[str, Any] | None, spec: ModelSpec) -> str:
-    """Format VOC val mIoU +/- 95% CI line from benchmark.json or fallback message."""
+    """Định dạng dòng VOC val mIoU +/- 95% CI từ benchmark.json hoặc thông báo fallback."""
     if not benchmark:
         return NO_BENCHMARK_TEXT
 
@@ -422,9 +422,9 @@ def run_single_inference(
     min_area_pct: float = 0.1,
     warmup_iters: int = 0,
 ) -> dict[str, Any]:
-    """Core single-image inference + postprocessing returning raw/post masks and timings.
+    """Chạy inference + hậu xử lý trên 1 ảnh, trả về mask raw/post và thời gian thực thi.
 
-    Importable directly by parity_test.py (Phase 4B) with identical semantics to eval.py.
+    Được import trực tiếp bởi parity_test.py (Phase 4B) với logic đồng nhất với eval.py.
     """
     torch_device = torch.device(device)
     is_cuda = torch_device.type == "cuda" and torch.cuda.is_available()
@@ -495,7 +495,7 @@ def run_single_inference(
 
 
 class DemoService:
-    """Stateful model/sample/benchmark manager powering Gradio Tab 1 and Tab 2"""
+    """Quản lý trạng thái model/ảnh mẫu/benchmark cho Tab 1 và Tab 2 của Gradio."""
 
     def __init__(
         self,
@@ -557,7 +557,7 @@ class DemoService:
         return model
 
     def preload_models(self, warmup: bool = False) -> None:
-        """Load available models (and optionally run 2 dummy warm-up passes on non-ZeroGPU)."""
+        """Nạp các model khả dụng (tùy chọn chạy 2 lượt warm-up giả trên môi trường non-ZeroGPU)."""
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         use_fp16 = device.type == "cuda"
         for spec in self.available_specs:
@@ -583,7 +583,7 @@ class DemoService:
         uploaded_image: str | Path | np.ndarray | Any | None,
         sample_label: str | None,
     ) -> tuple[np.ndarray, np.ndarray | None, bool, str]:
-        """Prepare input image, choosing sample (raw parity) if selected else user upload."""
+        """Chuẩn bị ảnh đầu vào: ưu tiên ảnh mẫu (parity) nếu chọn, ngược lại dùng ảnh upload."""
         if sample_label and sample_label in self.sample_by_label:
             sample = self.sample_by_label[sample_label]
             img_np, gt_mask = load_sample_image_and_gt(
@@ -629,7 +629,7 @@ class DemoService:
         soft_alpha: bool,
         speed_mode: bool,
     ) -> dict[str, Any]:
-        """Execute Tab 1 single-model segmentation & background removal."""
+        """Thực thi phân đoạn ảnh đơn và tách nền ở Tab 1."""
         rgb_np, gt_mask, is_sample, input_notice = self._prepare_input(
             uploaded_image, sample_label
         )
@@ -740,7 +740,7 @@ class DemoService:
         disagree_a: str | None,
         disagree_b: str | None,
     ) -> dict[str, Any]:
-        """Execute Tab 2 sequential multi-model comparison in a single GPU invocation."""
+        """Thực thi so sánh tuần tự nhiều model ở Tab 2 trong một lượt gọi GPU."""
         if not selected_models:
             raise ValueError("Vui lòng chọn ít nhất 1 mô hình để so sánh.")
 
@@ -822,7 +822,7 @@ def create_demo(
     preload: bool = False,
     warmup: bool = False,
 ) -> gr.Blocks:
-    """Build the 2-tab Gradio Blocks UI cleanly without module-level side effects."""
+    """Dựng giao diện Gradio Blocks 2 tab gọn gàng, không gây side effect khi import."""
     service = DemoService(
         bundle_dir=bundle_dir,
         configs_dir=configs_dir,
@@ -1132,7 +1132,7 @@ def create_demo(
     return demo
 
 
-# Only preload models at module level when running directly on Hugging Face ZeroGPU Space.
+# Chỉ preload model ở cấp module khi chạy trực tiếp trên Hugging Face ZeroGPU Space.
 if is_zerogpu_env():
     demo = create_demo(
         bundle_dir=DEFAULT_BUNDLE_DIR,

@@ -1,4 +1,4 @@
-"""Sync dataset from /kaggle/input to /kaggle/temp/voc_sbd when needed."""
+"""Đồng bộ dataset từ /kaggle/input sang /kaggle/temp/voc_sbd khi cần."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 
 
 def get_gpu_utilization() -> float | None:
-    """Query current GPU utilization (%) via nvidia-smi, or return None if unavailable."""
+    """Truy vấn % sử dụng GPU qua nvidia-smi, hoặc trả về None nếu không khả dụng."""
     try:
         res = subprocess.run(
             ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
@@ -41,7 +41,7 @@ def sync_to_temp(
     util_threshold: float = 70.0,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Copy dataset to temp storage if forced or GPU utilization is below threshold."""
+    """Copy dataset sang thư mục temp nếu được ép buộc hoặc GPU utilization thấp hơn ngưỡng."""
     if not src.exists():
         return {"synced": False, "reason": "src_missing", "src": str(src), "dst": str(dst)}
 

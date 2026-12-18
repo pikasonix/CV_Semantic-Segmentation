@@ -1,4 +1,4 @@
-"""Confusion-matrix metrics (D2), trimap boundary IoU, and paired bootstrap CI (P1.8)."""
+"""Tính metric từ confusion matrix (D2), trimap boundary IoU và paired bootstrap CI (P1.8)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def compute_confusion_matrix(
     num_classes: int = NUM_CLASSES,
     ignore_index: int = IGNORE_INDEX,
 ) -> np.ndarray:
-    """Compute (num_classes, num_classes) int64 confusion matrix (rows=target, cols=pred)."""
+    """Tính confusion matrix int64 (num_classes, num_classes) với hàng=target, cột=pred."""
     if pred.shape != target.shape:
         raise ValueError(f"Shape mismatch: pred {pred.shape} vs target {target.shape}")
 
@@ -32,7 +32,7 @@ def compute_confusion_matrix(
 
 
 def metrics_from_confusion_matrix(cm: np.ndarray) -> dict[str, Any]:
-    """Compute per-class IoU, mIoU, per-class Dice, mDice, and PA following D2 (nanmean)."""
+    """Tính IoU từng lớp, mIoU, Dice từng lớp, mDice và PA theo quy ước D2 (nanmean)."""
     cm_f = cm.astype(np.float64)
     tp = np.diag(cm_f)
     fp = cm_f.sum(axis=0) - tp
@@ -69,7 +69,7 @@ def compute_trimap_confusion_matrix(
     num_classes: int = NUM_CLASSES,
     ignore_index: int = IGNORE_INDEX,
 ) -> np.ndarray:
-    """Compute confusion matrix restricted to valid pixels within `width` px of void (255)."""
+    """Tính confusion matrix trên pixel hợp lệ cách nhãn void (255) tối đa `width` px."""
     if width <= 0:
         raise ValueError(f"Trimap width must be positive, got {width}")
 
@@ -97,7 +97,7 @@ def bootstrap_miou_ci(
     n_resamples: int = 1000,
     seed: int = 42,
 ) -> dict[str, float]:
-    """Bootstrap 95% CI of mIoU over per-image confusion matrices (N, C, C)."""
+    """Tính bootstrap 95% CI của mIoU trên mảng confusion matrix từng ảnh (N, C, C)."""
     n = len(per_image_cms)
     if n == 0:
         raise ValueError("per_image_cms must not be empty")
@@ -122,7 +122,7 @@ def paired_bootstrap_delta_ci(
     n_resamples: int = 1000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Paired bootstrap 95% CI for delta mIoU = mIoU(A) - mIoU(B) on shared sample indices."""
+    """Tính paired bootstrap 95% CI cho delta mIoU = mIoU(A) - mIoU(B) trên cùng tập mẫu."""
     if cms_a.shape != cms_b.shape:
         raise ValueError(f"Shape mismatch: cms_a {cms_a.shape} vs cms_b {cms_b.shape}")
     n = len(cms_a)

@@ -1,4 +1,4 @@
-"""Fault-tolerant AMP training harness for PASCAL VOC 2012 + SBD (Phase 2, P2.5)."""
+"""Pipeline training AMP chịu lỗi (fault-tolerant) cho PASCAL VOC 2012 + SBD (Phase 2, P2.5)."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ SEGFORMER_MODELS = {"segformer_b0", "segformer_b2"}
 
 
 def collect_env_metadata(device: torch.device) -> dict[str, Any]:
-    """Collect platform, GPU name, and library versions for state.json (D6, D10)."""
+    """Thu thập thông tin platform, tên GPU và phiên bản thư viện để lưu state.json (D6, D10)."""
     gpu_name = "cpu"
     if device.type == "cuda" and torch.cuda.is_available():
         gpu_name = torch.cuda.get_device_name(device)
@@ -65,7 +65,7 @@ def resolve_batch_and_accum(
     accum_steps: int,
     allow_batch4_fallback: bool,
 ) -> tuple[int, int, str | None]:
-    """Enforce batch_size >= 8 guard; restrict --allow-batch4-fallback to SegFormer (P2.5)."""
+    """Kiểm tra batch_size >= 8; chỉ cho phép --allow-batch4-fallback với SegFormer (P2.5)."""
     if allow_batch4_fallback:
         if model_name not in SEGFORMER_MODELS:
             raise ValueError(
@@ -89,7 +89,7 @@ def make_poly_warmup_scheduler(
     power: float = 1.0,
     lr_state: dict[str, float] | None = None,
 ) -> tuple[LambdaLR, dict[str, float]]:
-    """Build LambdaLR (Linear Warmup -> Poly Decay) scaled by mutable lr_state['lr_scale'] (D4)."""
+    """Tạo LambdaLR (Linear Warmup -> Poly Decay) nhân với lr_state['lr_scale'] (D4)."""
     state_ref = lr_state if lr_state is not None else {"lr_scale": 1.0}
     total_steps = max(1, int(total_steps))
     warmup_steps = max(0, int(warmup_steps))
@@ -111,7 +111,7 @@ def sync_optimizer_lr_with_scheduler(
     optimizer: torch.optim.Optimizer,
     scheduler: LambdaLR,
 ) -> None:
-    """Recompute optimizer group LRs at scheduler.last_epoch (after lr_scale rollback/resume)."""
+    """Tính lại LR cho từng param group tại scheduler.last_epoch (sau rollback/resume lr_scale)."""
     current_mults = [fn(scheduler.last_epoch) for fn in scheduler.lr_lambdas]
     for pg, base_lr, mult in zip(
         optimizer.param_groups, scheduler.base_lrs, current_mults, strict=True
@@ -134,7 +134,7 @@ def _resolve_train_split_key(
     data_dir: Path,
     allow_sbd_control_fallback: bool,
 ) -> tuple[str, str | None, bool]:
-    """Return (split_key, recipe_deviation, should_skip) handling ft2_* audit decision."""
+    """Trả về (split_key, recipe_deviation, should_skip) xử lý quyết định audit cho ft2_*."""
     if not run_id.startswith("ft2_"):
         split_key = "train_final" if mask_source == "aug" else mask_source
         return split_key, None, False
@@ -186,7 +186,7 @@ def train_run(
     _nan_patience: int = 3,
     _skip_eval: bool = False,
 ) -> dict[str, Any]:
-    """Execute training for a single run_id with D4/D6/D9/D11 fault tolerance."""
+    """Chạy training cho một run_id với cơ chế chịu lỗi theo D4/D6/D9/D11."""
     session_start = time.monotonic()
     cv2.setNumThreads(0)
     cv2.ocl.setUseOpenCL(False)
@@ -275,7 +275,7 @@ def train_run(
 
     sync_mgr = HFSyncManager(repo_id=hf_repo_id, dry_run=dry_run_sync)
 
-    # D9: MUST seed torch (and numpy/python) BEFORE build_model
+    # D9: Bắt buộc seed torch (và numpy/python) TRƯỚC khi gọi build_model
     _seed_all(seed)
 
     parent_ckpt_path: Path | None = None
@@ -371,7 +371,7 @@ def train_run(
         sync_optimizer_lr_with_scheduler(optimizer, scheduler)
         prior_elapsed_sec = float(ckpt.get("elapsed_wall_sec", 0.0))
     else:
-        # D4: last.pt MUST exist before the very first training step (epoch 0 snapshot)
+        # D4: last.pt bắt buộc phải tồn tại trước step training đầu tiên (bản chụp epoch 0)
         save_last_checkpoint(
             filepath=last_pt_path,
             model=model,
@@ -521,7 +521,7 @@ def train_run(
                     accum_counter = 0
 
             if rolled_back:
-                # Restart current epoch with updated nan_rollbacks seed (D4, D11)
+                # Chạy lại epoch hiện tại với seed nan_rollbacks mới (D4, D11)
                 continue
 
             epoch_step_losses[epoch] = step_losses

@@ -1,4 +1,4 @@
-"""AMP-safe semantic segmentation losses (D3)."""
+"""Các hàm loss cho semantic segmentation an toàn với AMP (D3)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def soft_dice_loss(
     smooth: float = 1e-6,
     ignore_index: int = IGNORE_INDEX,
 ) -> torch.Tensor:
-    """Multi-class soft Dice over valid pixels and present classes in batch (D3)."""
+    """Soft Dice đa lớp trên các pixel hợp lệ và lớp có mặt trong batch (D3)."""
     valid = targets != ignore_index
     if not valid.any():
         return logits_f.sum() * 0.0
@@ -49,7 +49,7 @@ def soft_dice_loss(
 
 
 class CrossEntropyLoss2d(nn.Module):
-    """FP16-safe Cross-Entropy loss with bilinear upsample and ignore_index=255."""
+    """Cross-Entropy an toàn với FP16, tự động upsample bilinear và bỏ qua ignore_index=255."""
 
     def __init__(self, ignore_index: int = IGNORE_INDEX) -> None:
         super().__init__()
@@ -64,7 +64,7 @@ class CrossEntropyLoss2d(nn.Module):
 
 
 class CombinedCEDiceLoss(nn.Module):
-    """CE + lambda * SoftDice (D3)."""
+    """Hàm loss kết hợp CE + lambda * SoftDice (D3)."""
 
     def __init__(
         self,
@@ -88,7 +88,7 @@ class CombinedCEDiceLoss(nn.Module):
 
 
 class FocalDiceLoss(nn.Module):
-    """Focal (gamma=2.0) + lambda * SoftDice (D3)."""
+    """Hàm loss kết hợp Focal (gamma=2.0) + lambda * SoftDice (D3)."""
 
     def __init__(
         self,
@@ -125,7 +125,7 @@ def build_loss(
     gamma: float = 2.0,
     smooth: float = 1e-6,
 ) -> nn.Module:
-    """Construct loss module by name ('ce', 'ce_dice', 'focal_dice')."""
+    """Khởi tạo module loss theo tên ('ce', 'ce_dice', 'focal_dice')."""
     if loss_type == "ce":
         return CrossEntropyLoss2d()
     if loss_type == "ce_dice":

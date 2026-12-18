@@ -1,4 +1,4 @@
-"""Clean release bundle & static Space exporter (P4B.2)."""
+"""Xuất release_bundle sạch và static Space (P4B.2)."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ FORBIDDEN_DIR_NAMES = {
 
 
 def assert_no_forbidden_files(bundle_dir: Path) -> None:
-    """Verify release_bundle contains no last*.pt, *sync*, .tmp, or cache/git artifacts."""
+    """Kiểm tra release_bundle không chứa last*.pt, *sync*, .tmp hay file cache/git."""
     violations: list[str] = []
     for path in bundle_dir.rglob("*"):
         rel = path.relative_to(bundle_dir)
@@ -278,7 +278,7 @@ def build_static_index_html(
     copied_plots: dict[str, bool],
     video_url: str | None = None,
 ) -> str:
-    """Render standalone static_space/index.html with summary table, 4 plots, and video slot."""
+    """Render file static_space/index.html độc lập gồm bảng tóm tắt, 4 biểu đồ và khung video."""
     rows_html: list[str] = []
     if benchmark:
         all_rows = list(benchmark.get("main_table", [])) + list(benchmark.get("extra_rows", []))
@@ -485,7 +485,7 @@ def export_release_bundle(
     requirements_zerogpu_path: Path | str = Path("requirements-zerogpu.txt"),
     video_url: str | None = None,
 ) -> dict[str, Any]:
-    """Export clean release_bundle/ and standalone static_space/index.html."""
+    """Xuất thư mục release_bundle/ sạch và static_space/index.html độc lập."""
     _ensure_repo_root()
     from app import EXTRA_MODEL_SPECS, MAIN_MODEL_SPECS
     from seg_core.runs_io import atomic_write_json, get_artifacts_dir, load_spec
@@ -524,7 +524,7 @@ def export_release_bundle(
         shutil.rmtree(bundle_root)
     bundle_root.mkdir(parents=True, exist_ok=True)
 
-    # 1. Core application, library, configs, requirements, and artifact JSONs
+    # 1. Copy app, thư viện cốt lõi, configs, requirements và các JSON artifacts
     shutil.copy2(app_path, bundle_root / "app.py")
     shutil.copy2(requirements_path, bundle_root / "requirements.txt")
     shutil.copy2(requirements_zerogpu_path, bundle_root / "requirements-zerogpu.txt")
@@ -535,13 +535,13 @@ def export_release_bundle(
     shutil.copytree(configs_dir, bundle_root / "configs", ignore=IGNORE_COPY_PATTERNS)
     shutil.copytree(samples_root, bundle_root / "samples", ignore=IGNORE_COPY_PATTERNS)
 
-    # Ensure app.py::discover_samples picks up manifest.json categories (typical/failure)
+    # Đảm bảo app.py::discover_samples đọc đúng phân loại (typical/failure) từ manifest.json
     manifest_src = bundle_root / "samples" / "manifest.json"
     samples_json_dst = bundle_root / "samples" / "samples.json"
     if manifest_src.is_file() and not samples_json_dst.is_file():
         shutil.copy2(manifest_src, samples_json_dst)
 
-    # 2. Export ONLY best.pt for completed models (status == "done")
+    # 2. Chỉ xuất best.pt cho các model đã hoàn thành (status == "done")
     runs_spec = load_spec(runs_path) if Path(runs_path).is_file() else None
     merged_states = _load_merged_states(art_dir)
     checkpoints_dir = bundle_root / "checkpoints"
@@ -574,7 +574,7 @@ def export_release_bundle(
             "bundle_checkpoint": str(dest_ckpt.relative_to(bundle_root)).replace("\\", "/"),
         }
 
-    # 3. Post-export forbidden-file verification
+    # 3. Kiểm tra lại các file bị cấm sau khi xuất
     assert_no_forbidden_files(bundle_root)
 
     sample_files = [
@@ -591,7 +591,7 @@ def export_release_bundle(
     }
     atomic_write_json(bundle_root / "release_manifest.json", release_manifest)
 
-    # 4. Build static_space/index.html + copy 4 report PNGs
+    # 4. Tạo static_space/index.html và copy 4 biểu đồ báo cáo PNG
     if static_root.exists():
         shutil.rmtree(static_root)
     static_assets = static_root / "assets"

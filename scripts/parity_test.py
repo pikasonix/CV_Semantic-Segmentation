@@ -1,4 +1,4 @@
-"""Parity test comparing eval.py (seg_core.evaluate) vs app.py (is_sample=True) (P4B.1)."""
+"""Kiểm tra parity giữa eval.py (seg_core.evaluate) và app.py (is_sample=True) (P4B.1)."""
 
 from __future__ import annotations
 
@@ -249,7 +249,7 @@ def run_parity_test(
     out_path: Path | str | None = None,
     checkpoints: dict[str, Path] | None = None,
 ) -> dict[str, Any]:
-    """Compare eval.py (seg_core.evaluate) vs app.py (is_sample=True) across models."""
+    """So sánh kết quả eval.py (seg_core.evaluate) với app.py (is_sample=True) trên các model."""
     _ensure_repo_root()
     from app import run_single_inference
     from seg_core.constants import NUM_CLASSES

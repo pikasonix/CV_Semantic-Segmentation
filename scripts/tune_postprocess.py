@@ -1,4 +1,4 @@
-"""Sequential post-processing tuning on internal dev split only (D7, P3B.1)."""
+"""Tinh chỉnh hậu xử lý tuần tự trên tập internal dev (D7, P3B.1)."""
 
 from __future__ import annotations
 
@@ -55,11 +55,11 @@ def select_postprocess_config(
     candidates: list[dict[str, Any]],
     max_drop_pp: float = MAX_SMALL_CLASS_DROP_PP,
 ) -> dict[str, Any]:
-    """Select locked post-processing config following P3B.1 rules and tie-breaking.
+    """Chọn cấu hình hậu xử lý cố định theo quy tắc và tie-breaking của P3B.1.
 
-    Sequence: raw argmax -> H-Flip TTA -> TTA + CC filter (min_area_pct in {0.05, 0.1, 0.25, 0.5}).
-    CC filter is enabled only if dev mIoU strictly increases AND neither bird nor bottle IoU drops
-    by more than `max_drop_pp` percentage points compared to H-Flip TTA. Ties prefer simpler config.
+    Thứ tự: raw argmax -> H-Flip TTA -> TTA + CC filter (min_area_pct trong {0.05, 0.1, 0.25, 0.5}).
+    Chỉ bật CC filter nếu dev mIoU tăng chặt và IoU của bird/bottle không giảm quá `max_drop_pp`
+    điểm phần trăm so với H-Flip TTA. Nếu hòa thì ưu tiên cấu hình đơn giản hơn.
     """
     raw_cand = next(
         (c for c in candidates if not c["use_tta"] and not c["use_cc_filter"]),
@@ -72,7 +72,7 @@ def select_postprocess_config(
     if raw_cand is None or tta_cand is None:
         raise ValueError("Candidates must include both 'raw' and 'tta' baseline entries.")
 
-    # Step 1: raw vs H-Flip TTA (ties choose simpler raw)
+    # Bước 1: raw vs H-Flip TTA (nếu hòa thì chọn raw đơn giản hơn)
     if float(tta_cand["miou"]) > float(raw_cand["miou"]) + 1e-12:
         baseline = tta_cand
     else:
@@ -141,7 +141,7 @@ def select_postprocess_config(
             passing_cc.append(row)
 
     if passing_cc:
-        # Highest mIoU wins; ties pick smaller min_area_pct (simpler / less aggressive filtering)
+        # mIoU cao nhất thắng; nếu hòa chọn min_area_pct nhỏ hơn (lọc nhẹ hơn)
         best_row = max(
             passing_cc,
             key=lambda r: (round(float(r["miou"]), 12), -float(r["min_area_pct"])),
@@ -167,7 +167,7 @@ def select_postprocess_config(
 
 
 def _apply_densecrf_single(image_np: np.ndarray, probs: np.ndarray) -> np.ndarray:
-    """Run DenseCRF on a single image (C, H, W) probabilities."""
+    """Chạy DenseCRF trên bản đồ xác suất (C, H, W) của một ảnh."""
     import pydensecrf.densecrf as dcrf  # type: ignore[import-not-found]
     from pydensecrf.utils import unary_from_softmax  # type: ignore[import-not-found]
 
@@ -195,7 +195,7 @@ def tune_postprocess(
     enable_densecrf: bool = False,
     min_area_grid: tuple[float, ...] = MIN_AREA_GRID,
 ) -> dict[str, Any]:
-    """Tune post-processing sequentially on internal dev split and save locked_postprocess.json."""
+    """Tinh chỉnh hậu xử lý tuần tự trên tập internal dev và lưu locked_postprocess.json."""
     if split != "dev":
         raise ValueError(
             f"tune_postprocess.py only runs on internal 'dev' split (D7), got split='{split}'."

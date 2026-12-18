@@ -1,4 +1,4 @@
-"""Generate 4 publication plots and top6_failures.json from evaluation outputs (P3B.4)."""
+"""Tạo 4 biểu đồ báo cáo và file top6_failures.json từ kết quả evaluation (P3B.4)."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def resolve_branch(
         MODEL_RUN_SEGFORMER_B2,
     ),
 ) -> str:
-    """Resolve 'auto' to 'post' when masks_post/ + cm_post exist for required runs, else 'raw'."""
+    """Chuyển 'auto' -> 'post' nếu đủ masks_post/ + cm_post, ngược lại 'raw'."""
     if branch_arg not in {"auto", "post", "raw"}:
         raise ValueError(f"Unsupported branch '{branch_arg}'. Expected auto, post, or raw.")
 
@@ -90,7 +90,7 @@ def resolve_branch(
 
 
 def colorize_mask(mask: np.ndarray) -> np.ndarray:
-    """Colorize VOC mask (0..20) with VOC_COLORMAP and void (255) in neutral gray."""
+    """Tô màu mask VOC (0..20) theo VOC_COLORMAP và nhãn void (255) bằng màu xám."""
     h, w = mask.shape
     rgb = np.zeros((h, w, 3), dtype=np.uint8)
     valid = mask < NUM_CLASSES
@@ -100,7 +100,7 @@ def colorize_mask(mask: np.ndarray) -> np.ndarray:
 
 
 def build_error_map(pred: np.ndarray, target: np.ndarray) -> np.ndarray:
-    """Render error map: FP=red, FN=blue, wrong-foreground=orange, void(255)=gray."""
+    """Vẽ error map: FP=đỏ, FN=xanh dương, sai lớp foreground=cam, void(255)=xám."""
     h, w = target.shape
     err = np.empty((h, w, 3), dtype=np.uint8)
     err[:] = ERROR_CORRECT_RGB
@@ -152,8 +152,8 @@ def plot_fig1_qualitative_grid(
     dpi: int = 300,
     n_samples: int = 4,
 ) -> Path:
-    """Fig 1: 5-column qualitative grid [Image | GT | U-Net R34 | DeepLabv3+ R50 | SegFormer-B2]."""
-    # Select representative samples with the richest valid foreground class diversity
+    """Hình 1: Lưới 5 cột [Ảnh | GT | U-Net R34 | DeepLabv3+ R50 | SegFormer-B2]."""
+    # Chọn các mẫu tiêu biểu có độ đa dạng lớp foreground cao nhất
     scored: list[tuple[int, int, str]] = []
     for idx, item in enumerate(items):
         gt = load_voc_mask(_resolve_item_path(item["mask"], data_dir))
@@ -243,14 +243,14 @@ def plot_fig2_per_class_iou(
     out_path: Path,
     dpi: int = 300,
 ) -> Path:
-    """Fig 2: Horizontal bar chart of 21-class IoU sorted low->high by SegFormer-B2."""
+    """Hình 2: Biểu đồ thanh ngang IoU 21 lớp sắp xếp tăng dần theo SegFormer-B2."""
     cm_deeplab = _load_cm_array(MODEL_RUN_DEEPLAB, eval_split, branch, art_dir).sum(axis=0)
     cm_b2 = _load_cm_array(MODEL_RUN_SEGFORMER_B2, eval_split, branch, art_dir).sum(axis=0)
 
     iou_dl = metrics_from_confusion_matrix(cm_deeplab)["per_class_iou"] * 100.0
     iou_b2 = metrics_from_confusion_matrix(cm_b2)["per_class_iou"] * 100.0
 
-    # Sort ascending by SegFormer-B2 IoU (NaNs placed first at -1)
+    # Sắp xếp tăng dần theo IoU của SegFormer-B2 (NaN đặt đầu với giá trị -1)
     sort_keys = np.where(np.isnan(iou_b2), -1.0, iou_b2)
     order = np.argsort(sort_keys, kind="mergesort")
 
@@ -316,7 +316,7 @@ def plot_fig3_confusion_matrix(
     dpi: int = 300,
     top_k_highlight: int = 5,
 ) -> Path:
-    """Fig 3: 21x21 row-normalized confusion matrix heatmap with dynamic top highlights."""
+    """Hình 3: Heatmap confusion matrix 21x21 chuẩn hóa theo hàng kèm highlight top nhầm lẫn."""
     cm = _load_cm_array(MODEL_RUN_SEGFORMER_B2, eval_split, branch, art_dir).sum(axis=0)
     row_sums = cm.sum(axis=1, keepdims=True).astype(np.float64)
     cm_norm = np.divide(
@@ -326,7 +326,7 @@ def plot_fig3_confusion_matrix(
         where=row_sums > 0,
     ) * 100.0
 
-    # Find top-K off-diagonal confusion pairs dynamically from data
+    # Tự động tìm top-K cặp ngoài đường chéo bị nhầm lẫn nhiều nhất từ dữ liệu
     off_pairs: list[tuple[float, int, int]] = []
     for r in range(NUM_CLASSES):
         for c in range(NUM_CLASSES):
@@ -394,7 +394,7 @@ def plot_fig4_top6_failures(
     dpi: int = 300,
     top_k: int = 6,
 ) -> tuple[Path, dict[str, Any]]:
-    """Fig 4: Top-6 lowest-mIoU failure cases for SegFormer-B2 + export top6_failures.json."""
+    """Hình 4: Top-6 ca thất bại mIoU thấp nhất của SegFormer-B2 + xuất top6_failures.json."""
     cms = _load_cm_array(MODEL_RUN_SEGFORMER_B2, eval_split, branch, art_dir)
     n_imgs = min(len(items), len(cms))
 
@@ -499,7 +499,7 @@ def generate_all_plots(
     dpi: int = 300,
     n_qualitative: int = 4,
 ) -> dict[str, Any]:
-    """Generate all 4 report figures and top6_failures.json."""
+    """Tạo toàn bộ 4 biểu đồ báo cáo và file top6_failures.json."""
     data_root = Path(data_dir)
     art_dir = get_artifacts_dir(artifacts_dir)
     plots_dir = Path(out_dir) if out_dir is not None else (art_dir / "plots")

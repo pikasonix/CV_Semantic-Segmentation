@@ -1,4 +1,4 @@
-"""Shared preprocessing, rendering, legend, and comparison utilities for Gradio demo (P4A.1)."""
+"""Các hàm tiền xử lý, render ảnh, legend và so sánh dùng chung cho Gradio demo (P4A.1)."""
 
 from __future__ import annotations
 
@@ -25,10 +25,10 @@ def preprocess_user_image(
     pil_img: Image.Image | np.ndarray | str | Path,
     max_side: int = 1280,
 ) -> tuple[np.ndarray, bool, tuple[int, int], tuple[int, int]]:
-    """Preprocess user-uploaded image with EXIF transpose and max-side bilinear resize.
+    """Tiền xử lý ảnh upload: xoay theo EXIF và resize bilinear theo cạnh dài max_side.
 
-    Returns:
-        (rgb_np, was_resized, orig_size, new_size) where sizes are (width, height).
+    Trả về:
+        (rgb_np, was_resized, orig_size, new_size) với size dạng (width, height).
     """
     if max_side <= 0:
         raise ValueError(f"max_side must be positive, got {max_side}")
@@ -69,14 +69,14 @@ def load_sample_image_and_gt(
     image_path: str | Path,
     mask_path: str | Path | None = None,
 ) -> tuple[np.ndarray, np.ndarray | None]:
-    """Load VOC sample image and optional GT mask exactly like eval.py (no EXIF, no resize)."""
+    """Đọc ảnh mẫu VOC và GT mask (nếu có) giống hệt eval.py (không EXIF, không resize)."""
     image_np = load_voc_image(image_path)
     gt_mask = load_voc_mask(mask_path) if mask_path is not None else None
     return image_np, gt_mask
 
 
 def colorize_mask(mask: np.ndarray) -> np.ndarray:
-    """Colorize label mask (0..20) with VOC_COLORMAP and void (255) in neutral gray."""
+    """Tô màu mask nhãn (0..20) theo VOC_COLORMAP và nhãn void (255) bằng màu xám."""
     if mask.ndim != 2:
         raise ValueError(f"Expected 2D mask, got shape {mask.shape}")
     h, w = mask.shape
@@ -92,7 +92,7 @@ def render_overlay(
     pred_mask: np.ndarray,
     alpha: float = 0.5,
 ) -> np.ndarray:
-    """Blend foreground predicted classes onto RGB image using VOC_COLORMAP."""
+    """Trộn màu các lớp foreground dự đoán lên ảnh RGB theo VOC_COLORMAP."""
     if image_np.ndim != 3 or image_np.shape[2] != 3:
         raise ValueError(f"Expected RGB image (H, W, 3), got {image_np.shape}")
     if pred_mask.shape != image_np.shape[:2]:
@@ -110,7 +110,7 @@ def render_overlay(
 
 
 def _resolve_target_class(target_class: int | str | None) -> int | None:
-    """Resolve target_class name/index to 0..20, or None for all foreground classes."""
+    """Chuẩn hóa target_class (tên hoặc index) về 0..20, hoặc None cho toàn bộ foreground."""
     if target_class is None:
         return None
     if isinstance(target_class, (int, np.integer)):
@@ -123,7 +123,7 @@ def _resolve_target_class(target_class: int | str | None) -> int | None:
         return None
     if name in VOC_CLASSES:
         return VOC_CLASSES.index(name)
-    # Support formatted labels like "15: person"
+    # Hỗ trợ nhãn dạng "15: person"
     if ":" in name:
         prefix = name.split(":", 1)[0].strip()
         if prefix.isdigit():
@@ -143,7 +143,7 @@ def render_background_removal(
     target_class: int | str | None = None,
     soft_alpha: bool = False,
 ) -> np.ndarray:
-    """Extract target class cutout as RGBA uint8 (hard mask by default, optional soft alpha)."""
+    """Tách nền theo target_class thành ảnh RGBA uint8 (mặc định hard mask, tùy chọn soft alpha)."""
     if image_np.ndim != 3 or image_np.shape[2] != 3:
         raise ValueError(f"Expected RGB image (H, W, 3), got {image_np.shape}")
     h, w = image_np.shape[:2]
@@ -175,7 +175,7 @@ def render_background_removal(
 
 
 def compute_area_legend(pred_mask: np.ndarray) -> list[dict[str, Any]]:
-    """Compute per-class pixel counts and area percentage sorted by area descending."""
+    """Tính số pixel và tỷ lệ diện tích từng lớp, sắp xếp giảm dần theo diện tích."""
     if pred_mask.ndim != 2:
         raise ValueError(f"Expected 2D pred_mask, got {pred_mask.shape}")
     total_pixels = int(pred_mask.size)
@@ -213,7 +213,7 @@ def compute_area_legend(pred_mask: np.ndarray) -> list[dict[str, Any]]:
 
 
 def render_legend_html(legend_items: list[dict[str, Any]]) -> str:
-    """Format compute_area_legend() output into a compact HTML color legend."""
+    """Định dạng kết quả compute_area_legend() thành bảng legend HTML gọn nhẹ."""
     if not legend_items:
         return "<p>Không có lớp nào được phát hiện.</p>"
     rows = []
@@ -237,7 +237,7 @@ def render_gt_and_error_map(
     gt_mask: np.ndarray,
     pred_mask: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, float]:
-    """Render GT (void=255 in gray), Error Map (FP=red, FN=blue, wrong-FG=orange), and mIoU."""
+    """Render GT (void=255 màu xám), Error Map (FP=đỏ, FN=xanh dương, sai lớp FG=cam) và mIoU."""
     if gt_mask.shape != pred_mask.shape:
         raise ValueError(f"Shape mismatch: gt {gt_mask.shape} vs pred {pred_mask.shape}")
 
@@ -263,7 +263,7 @@ def render_gt_and_error_map(
 
 
 def render_disagreement_map(pred_a: np.ndarray, pred_b: np.ndarray) -> np.ndarray:
-    """Highlight pixels where two predicted masks disagree."""
+    """Tô nổi bật các pixel mà hai mask dự đoán khác nhau."""
     if pred_a.shape != pred_b.shape:
         raise ValueError(f"Shape mismatch: pred_a {pred_a.shape} vs pred_b {pred_b.shape}")
     h, w = pred_a.shape

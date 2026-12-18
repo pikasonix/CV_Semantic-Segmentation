@@ -1,4 +1,4 @@
-"""Atomic checkpoints, RNG state capture/restore, and resume helpers (P2.3)."""
+"""Lưu checkpoint atomic, chụp/khôi phục RNG state và hỗ trợ resume (P2.3)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from seg_core.hf_sync import download_last_sync_from_hub
 
 
 def cleanup_stale_tmp(directory: Path | str) -> list[Path]:
-    """Remove leftover *.tmp files inside directory on startup."""
+    """Xóa các file *.tmp còn sót lại trong thư mục khi khởi động."""
     root = Path(directory)
     if not root.exists():
         return []
@@ -28,7 +28,7 @@ def cleanup_stale_tmp(directory: Path | str) -> list[Path]:
 
 
 def save_checkpoint_atomic(obj: Any, filepath: Path | str) -> Path:
-    """Atomically save checkpoint via <filepath>.tmp -> flush -> os.fsync -> os.replace."""
+    """Lưu checkpoint atomic qua <filepath>.tmp -> flush -> os.fsync -> os.replace."""
     target = Path(filepath)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = Path(f"{target}.tmp")
@@ -46,7 +46,7 @@ def save_checkpoint_atomic(obj: Any, filepath: Path | str) -> Path:
 
 
 def capture_rng_states() -> dict[str, Any]:
-    """Capture Python, NumPy, Torch CPU, and Torch CUDA RNG states."""
+    """Lưu lại RNG state của Python, NumPy, Torch CPU và Torch CUDA."""
     cuda_states = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
     return {
         "rng_python": random.getstate(),
@@ -63,7 +63,7 @@ def _to_cpu_byte_tensor(state: Any) -> torch.ByteTensor:
 
 
 def restore_rng_states(ckpt: dict[str, Any]) -> None:
-    """Restore Python, NumPy, Torch CPU, and Torch CUDA RNG states from checkpoint."""
+    """Khôi phục RNG state của Python, NumPy, Torch CPU và Torch CUDA từ checkpoint."""
     if ckpt.get("rng_python") is not None:
         random.setstate(ckpt["rng_python"])
     if ckpt.get("rng_numpy") is not None:
@@ -93,7 +93,7 @@ def save_last_checkpoint(
     lr_scale: float,
     elapsed_wall_sec: float,
 ) -> Path:
-    """Save full resumable training state to last.pt atomically."""
+    """Lưu toàn bộ trạng thái training vào last.pt theo cơ chế atomic."""
     rng_states = capture_rng_states()
     payload: dict[str, Any] = {
         "model": model.state_dict(),
@@ -111,7 +111,7 @@ def save_last_checkpoint(
 
 
 def save_best_checkpoint(model: nn.Module, filepath: Path | str) -> Path:
-    """Save best.pt containing strictly model.state_dict() for weights_only=True loading."""
+    """Chỉ lưu model.state_dict() vào best.pt để nạp an toàn với weights_only=True."""
     return save_checkpoint_atomic(model.state_dict(), filepath)
 
 
@@ -128,7 +128,7 @@ def load_checkpoint_for_resume(
     dry_run: bool = False,
     restore_rng: bool = True,
 ) -> dict[str, Any]:
-    """Load last.pt from disk (or HF Hub fallback) and restore training + RNG states."""
+    """Đọc last.pt từ ổ đĩa (hoặc tải từ HF Hub) và khôi phục trạng thái training + RNG."""
     run_path = Path(run_dir)
     last_pt = run_path / "last.pt"
 
@@ -143,7 +143,7 @@ def load_checkpoint_for_resume(
         else:
             raise FileNotFoundError(f"Resume checkpoint not found on disk: {last_pt}")
 
-    # Always load last.pt onto CPU first to avoid pushing extra RNG/optimizer tensors to VRAM
+    # Luôn nạp last.pt lên CPU trước để tránh đẩy thừa tensor RNG/optimizer vào VRAM
     ckpt = torch.load(last_pt, map_location="cpu", weights_only=False)
     model.load_state_dict(ckpt["model"], strict=True)
 

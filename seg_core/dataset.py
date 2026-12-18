@@ -1,4 +1,4 @@
-"""Dataset, deterministic seeding (D11), and uint8->long collate (D1)."""
+"""Dataset, seed cố định (D11), và collate chuyển uint8 sang long (D1)."""
 
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ from seg_core.transforms import seed_transform
 
 
 def load_voc_image(path: Path | str) -> np.ndarray:
-    """Load RGB image as uint8 NumPy array (H, W, 3)."""
+    """Đọc ảnh RGB dưới dạng NumPy array uint8 (H, W, 3)."""
     with Image.open(path) as img:
         return np.asarray(img.convert("RGB"), dtype=np.uint8)
 
 
 def load_voc_mask(path: Path | str) -> np.ndarray:
-    """Load VOC palette/grayscale mask as uint8 NumPy array (H, W) with values in {0..20, 255}."""
+    """Đọc mask VOC palette/grayscale thành NumPy uint8 (H, W) với giá trị {0..20, 255}."""
     with Image.open(path) as img:
         if img.mode == "RGB":
             raise ValueError(f"Mask must be palette/grayscale ('P'/'L'), got RGB: {path}")
@@ -39,7 +39,7 @@ def _sample_seed(seed: int, epoch: int, idx: int, rollback_count: int) -> int:
 
 
 def make_sampler_generator(seed: int, epoch: int, rollback_count: int = 0) -> torch.Generator:
-    """Create deterministic torch.Generator for DataLoader shuffling (D11)."""
+    """Tạo torch.Generator cố định cho DataLoader shuffle (D11)."""
     gen = torch.Generator()
     s = int(np.random.SeedSequence([seed, epoch, rollback_count]).generate_state(1)[0])
     gen.manual_seed(s)
@@ -47,7 +47,7 @@ def make_sampler_generator(seed: int, epoch: int, rollback_count: int = 0) -> to
 
 
 class VOCSegmentationDataset(Dataset):
-    """PASCAL VOC + SBD dataset preserving uint8 masks inside transforms (D1, D11)."""
+    """Dataset PASCAL VOC + SBD giữ mask uint8 xuyên suốt pipeline transform (D1, D11)."""
 
     def __init__(
         self,
@@ -66,7 +66,7 @@ class VOCSegmentationDataset(Dataset):
         self.rollback_count = 0
 
     def set_epoch(self, epoch: int, rollback_count: int = 0) -> None:
-        """Update epoch and rollback counter for per-sample deterministic RNG (D11)."""
+        """Cập nhật epoch và rollback_count cho RNG cố định theo từng mẫu (D11)."""
         self.epoch = int(epoch)
         self.rollback_count = int(rollback_count)
 
@@ -112,7 +112,7 @@ class VOCSegmentationDataset(Dataset):
 
 
 def voc_collate_fn(batch: list[dict[str, Any]]) -> dict[str, Any]:
-    """Collate batch and cast masks from uint8 to torch.long after ToTensorV2 (D1)."""
+    """Gom batch và ép kiểu mask từ uint8 sang torch.long sau ToTensorV2 (D1)."""
     images = torch.stack([torch.as_tensor(b["image"]) for b in batch], dim=0)
     masks = torch.stack([torch.as_tensor(b["mask"]) for b in batch], dim=0).long()
     ids = [b["id"] for b in batch]
@@ -129,7 +129,7 @@ def build_train_dataloader(
     drop_last: bool = True,
     timeout: float | None = None,
 ) -> DataLoader:
-    """Build DataLoader with persistent_workers=False and deterministic generator (D11)."""
+    """Tạo DataLoader với persistent_workers=False và generator cố định (D11)."""
     dataset.set_epoch(epoch, rollback_count)
     gen = make_sampler_generator(seed=seed, epoch=epoch, rollback_count=rollback_count)
     dl_timeout = (600 if timeout is None else timeout) if num_workers > 0 else 0

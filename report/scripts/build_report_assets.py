@@ -1,4 +1,4 @@
-"""Build report figure assets (copy fig1..fig4 and generate fig5, fig6 at 300 DPI)."""
+"""Tạo hình ảnh cho báo cáo (copy fig1..fig4 và vẽ mới fig5, fig6 ở 300 DPI)."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ ARCH_CURVES: tuple[dict[str, Any], ...] = (
 
 
 def copy_existing_plots() -> list[Path]:
-    """Copy fig1..fig4 from artifacts/plots/ to report/figures/."""
+    """Copy fig1..fig4 từ artifacts/plots/ sang report/figures/."""
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     copied: list[Path] = []
     for fname in STATIC_PLOTS:
@@ -86,7 +86,7 @@ def copy_existing_plots() -> list[Path]:
 
 
 def generate_fig5_learning_curves(out_path: Path, dpi: int = 300) -> Path:
-    """Plot 40-epoch Training Loss and Internal Dev mIoU curves across 5 architectures."""
+    """Vẽ đường cong Training Loss và Internal Dev mIoU qua 40 epoch của 5 kiến trúc."""
     plt.rcParams.update(
         {
             "font.family": "DejaVu Sans",
@@ -192,7 +192,7 @@ def generate_fig5_learning_curves(out_path: Path, dpi: int = 300) -> Path:
 
 
 def generate_fig6_pareto_tradeoff(out_path: Path, dpi: int = 300) -> Path:
-    """Plot VOC val Post mIoU (%) vs FP16 FPS (1x Tesla T4) with Pareto frontier."""
+    """Vẽ biểu đồ VOC val Post mIoU (%) theo FP16 FPS (1x Tesla T4) kèm đường biên Pareto."""
     bench = json.loads((ARTIFACTS_DIR / "benchmark.json").read_text(encoding="utf-8"))
     speed = json.loads((ARTIFACTS_DIR / "speed_benchmark.json").read_text(encoding="utf-8"))
 
@@ -246,7 +246,7 @@ def generate_fig6_pareto_tradeoff(out_path: Path, dpi: int = 300) -> Path:
             }
         )
 
-    # Compute Pareto frontier (maximizing both FPS and mIoU)
+    # Tính đường biên Pareto (tối đa hóa đồng thời cả FPS và mIoU)
     pareto: list[dict[str, Any]] = []
     sorted_by_fps = sorted(points, key=lambda p: p["fps"], reverse=True)
     best_miou_so_far = -1.0
@@ -265,7 +265,7 @@ def generate_fig6_pareto_tradeoff(out_path: Path, dpi: int = 300) -> Path:
 
     fig, ax = plt.subplots(figsize=(10.2, 6.2), dpi=dpi)
 
-    # Pareto curve
+    # Đường biên Pareto
     ax.plot(
         [p["fps"] for p in pareto],
         [p["miou"] for p in pareto],
@@ -279,7 +279,7 @@ def generate_fig6_pareto_tradeoff(out_path: Path, dpi: int = 300) -> Path:
 
     for pt in points:
         mname = pt["model_name"]
-        # Bubble size proportional to params_m (with minimum visible floor for 3.72M)
+        # Kích thước bong bóng tỷ lệ theo params_m (có sàn tối thiểu để thấy rõ 3.72M)
         bubble_size = max(140.0, pt["params_m"] * 28.0)
         ax.scatter(
             [pt["fps"]],

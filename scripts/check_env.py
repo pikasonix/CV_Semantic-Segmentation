@@ -1,4 +1,4 @@
-"""Inspect local Python/ML environment and print JSON summary."""
+"""Kiểm tra môi trường Python/ML cục bộ và in tóm tắt dạng JSON."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def _safe_version(pkg_name: str) -> str | None:
 
 
 def get_env_info() -> dict[str, Any]:
-    """Collect environment metadata required by Phase 0 DoD and D10."""
+    """Thu thập metadata môi trường theo yêu cầu DoD Phase 0 và D10."""
     info: dict[str, Any] = {
         "python_version": platform.python_version(),
         "torch": None,

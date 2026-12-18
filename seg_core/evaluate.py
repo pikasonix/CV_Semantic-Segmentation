@@ -1,4 +1,4 @@
-"""Shared evaluation runner for train.py (per-epoch dev) and eval.py (D13)."""
+"""Hàm chạy evaluation dùng chung cho train.py (dev mỗi epoch) và eval.py (D13)."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def run_eval(
     save_masks_dir: Path | str | None = None,
     data_dir: Path | str | None = None,
 ) -> dict[str, np.ndarray | None]:
-    """Evaluate model on items, returning per-image confusion matrices for raw and post branches."""
+    """Đánh giá model trên items, trả về confusion matrix từng ảnh cho nhánh raw và post."""
     torch_device = torch.device(device)
     model.to(torch_device)
     model.eval()

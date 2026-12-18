@@ -1,4 +1,4 @@
-"""Dual-T4 parallel launcher running sequential queues per GPU (P2.6)."""
+"""Trình chạy song song trên 2 GPU T4, xử lý tuần tự hàng đợi cho từng GPU (P2.6)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def _ensure_repo_root() -> None:
 
 
 def parse_run_list(raw: str) -> list[str]:
-    """Parse comma-separated run_ids into a clean list."""
+    """Tách chuỗi run_id phân cách bởi dấu phẩy thành danh sách sạch."""
     return [part.strip() for part in raw.split(",") if part.strip()]
 
 
@@ -27,7 +27,7 @@ def build_train_command(
     python_exe: str,
     args: argparse.Namespace,
 ) -> list[str]:
-    """Build train.py CLI command enforcing --num-workers 2."""
+    """Tạo lệnh CLI gọi train.py với --num-workers 2 bắt buộc."""
     cmd = [
         python_exe,
         "train.py",
@@ -62,7 +62,7 @@ def build_train_command(
 
 
 def plan_dual_t4_jobs(args: argparse.Namespace) -> list[dict[str, Any]]:
-    """Build ordered per-GPU execution plan."""
+    """Lập kế hoạch thực thi có thứ tự cho từng GPU."""
     jobs: list[dict[str, Any]] = []
     for gpu_idx, raw_runs in ((0, args.gpu0_runs), (1, args.gpu1_runs)):
         run_ids = parse_run_list(raw_runs)
@@ -144,7 +144,7 @@ def launch_dual_t4(
     per_run_timeout: float | None = None,
     terminate_grace_sec: float = 30.0,
 ) -> int:
-    """Execute planned dual-GPU queues (or print dry-run plan)."""
+    """Chạy các hàng đợi trên 2 GPU (hoặc in kế hoạch nếu bật dry-run)."""
     jobs = plan_dual_t4_jobs(args)
     if args.dry_run:
         for job in jobs:

@@ -1,4 +1,4 @@
-"""Automated cross-verification of LaTeX report numbers, references, citations, and syntax."""
+"""Tự động đối chiếu chéo số liệu, tham chiếu, trích dẫn và cú pháp trong báo cáo LaTeX."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def read_all_tex() -> dict[str, str]:
 
 
 def normalize_tex_numbers(text: str) -> str:
-    """Normalize Vietnamese LaTeX decimal commas {,} to standard dots for matching."""
+    """Chuẩn hóa dấu phẩy thập phân {,} của LaTeX tiếng Việt sang dấu chấm chuẩn để đối chiếu."""
     return text.replace("{,}", ".").replace(",", ".")
 
 
@@ -53,7 +53,7 @@ def check_figures(tex_files: dict[str, str]) -> list[str]:
                 errors.append(f"Figure {fname} DPI < 300: {dpi}")
 
     for name, content in tex_files.items():
-        # Strip comments before scanning \includegraphics
+        # Loại bỏ comment trước khi quét \includegraphics
         clean = re.sub(r"(?<!\\)%.*", "", content)
         for m in re.finditer(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", clean):
             img_ref = m.group(1).strip()
@@ -113,7 +113,7 @@ def check_labels_refs_cites(tex_files: dict[str, str]) -> list[str]:
 def check_latex_syntax(tex_files: dict[str, str]) -> list[str]:
     errors: list[str] = []
     for name, content in tex_files.items():
-        # Remove verbatim blocks for structural checks
+        # Loại bỏ khối verbatim trước khi kiểm tra cấu trúc
         no_verb = re.sub(r"\\begin\{verbatim\}.*?\\end\{verbatim\}", "", content, flags=re.S)
         lines = no_verb.splitlines()
 
@@ -121,10 +121,10 @@ def check_latex_syntax(tex_files: dict[str, str]) -> list[str]:
         env_stack: list[tuple[str, int]] = []
         in_math_env = False
         for idx, raw_line in enumerate(lines, 1):
-            # Strip comments (unescaped %)
+            # Loại bỏ comment (ký tự % không được escape)
             line = re.sub(r"(?<!\\)%.*", "", raw_line)
 
-            # Check brace balance ignoring \{ and \}
+            # Kiểm tra cân bằng dấu ngoặc nhọn, bỏ qua \{ và \}
             stripped_esc = line.replace(r"\{", "").replace(r"\}", "")
             for ch in stripped_esc:
                 if ch == "{":
@@ -135,7 +135,7 @@ def check_latex_syntax(tex_files: dict[str, str]) -> list[str]:
                         errors.append(f"{name}:{idx}: Extra closing brace '}}'")
                         brace_depth = 0
 
-            # Check \begin{...} / \end{...}
+            # Kiểm tra cặp \begin{...} / \end{...}
             for m in re.finditer(r"\\(begin|end)\{([^}]+)\}", line):
                 kind, env = m.group(1), m.group(2)
                 if kind == "begin":
@@ -159,7 +159,7 @@ def check_latex_syntax(tex_files: dict[str, str]) -> list[str]:
             if in_math_env:
                 continue
 
-            # Check unescaped underscore outside math / \texttt / \url / \input / \includegraphics / etc.
+            # Kiểm tra dấu '_' chưa escape ngoài vùng math / \texttt / \url / \input / \includegraphics / v.v.
             line_no_cmds = re.sub(
                 r"\\(?:texttt|url|label|ref|eqref|cite|input|multicolumn)\{[^}]*\}",
                 "",
@@ -170,7 +170,7 @@ def check_latex_syntax(tex_files: dict[str, str]) -> list[str]:
                 "",
                 line_no_cmds,
             )
-            # Handle nested braces inside \texttt{...} like \texttt{LR (\texttt{...})} or \texttt{x\_y}
+            # Xử lý ngoặc lồng nhau trong \texttt{...} như \texttt{LR (\texttt{...})} hoặc \texttt{x\_y}
             line_no_cmds = re.sub(r"\\texttt\{(?:[^{}]|\{[^{}]*\})*\}", "", line_no_cmds)
             line_no_math = re.sub(r"\$[^$]*\$", "", line_no_cmds)
             if re.search(r"(?<!\\)_", line_no_math):
@@ -178,7 +178,7 @@ def check_latex_syntax(tex_files: dict[str, str]) -> list[str]:
                     f"{name}:{idx}: Potential unescaped '_' outside math/code: {line.strip()}"
                 )
 
-            # Check unescaped '&' outside tabular/tabularx/align
+            # Kiểm tra dấu '&' chưa escape ngoài tabular/tabularx/align
             in_tabular = any(e in {"tabular", "tabularx", "align", "align*", "cases"} for e, _ in env_stack)
             if not in_tabular and re.search(r"(?<!\\)&", line_no_math):
                 errors.append(
@@ -213,7 +213,7 @@ def check_numbers(tex_files: dict[str, str]) -> list[str]:
     top6 = json.loads((ARTIFACTS_DIR / "plots" / "top6_failures.json").read_text(encoding="utf-8"))
     merged = json.loads((ARTIFACTS_DIR / "runs_merged.json").read_text(encoding="utf-8"))
 
-    # 1. Main table & extra_rows (U-Net MiT-B2)
+    # 1. Bảng chính & extra_rows (U-Net MiT-B2)
     for row in bench["main_table"] + [r for r in bench["extra_rows"] if r.get("status") == "done"]:
         lbl = row["label"]
         raw = row["raw"]
@@ -228,11 +228,11 @@ def check_numbers(tex_files: dict[str, str]) -> list[str]:
         for w in ("5", "10", "15"):
             _assert_contains_pct(sec5, post["trimap_miou"][w], f"{lbl} trimap w={w}", errors)
 
-    # Check std = N/A rule on benchmark table
+    # Kiểm tra quy tắc std = N/A trên bảng benchmark
     if "std" not in sec5 or "N/A" not in sec5:
         errors.append("05_results_analysis.tex must explicitly mark std = N/A for n < 3")
 
-    # 2. Ablation B0 + summary + gate
+    # 2. Ablation B0 + tóm tắt + gate
     for row in bench["ablation_b0"]:
         _assert_contains_pct(sec5, row["raw"]["miou_mean"], f"ablation {row['run_id']}", errors)
     ab_sum = bench["ablation_b0_summary"]
@@ -242,13 +242,13 @@ def check_numbers(tex_files: dict[str, str]) -> list[str]:
     if gate["use_best_recipe"] is not False:
         errors.append("Unexpected gate use_best_recipe != False")
 
-    # 3. Locked postprocess candidates
+    # 3. Các ứng viên hậu xử lý đã chốt
     for cand in lp["candidates"]:
         _assert_contains_pct(sec5, cand["miou"], f"postprocess {cand['name']} miou", errors)
         _assert_contains_pct(sec5, cand["bird_iou"], f"postprocess {cand['name']} bird", errors)
         _assert_contains_pct(sec5, cand["bottle_iou"], f"postprocess {cand['name']} bottle", errors)
 
-    # 4. Speed benchmark
+    # 4. Benchmark tốc độ
     for mname, sp in speed["models"].items():
         if f"{sp['params_m']:.2f}" not in sec5:
             errors.append(f"Missing params_m for {mname}")
@@ -259,14 +259,14 @@ def check_numbers(tex_files: dict[str, str]) -> list[str]:
         if f"{sp['fp32']['peak_vram_mb']:.2f}" not in sec5 or f"{sp['fp16']['peak_vram_mb']:.2f}" not in sec5:
             errors.append(f"Missing peak VRAM for {mname}")
 
-    # 5. Top-6 failures
+    # 5. Top-6 ca thất bại
     for entry in top6["failures"]:
         fid = entry["id"].replace("_", r"\_")
         if fid not in tex_files["05_results_analysis.tex"]:
             errors.append(f"Missing top6 failure ID {entry['id']} in 05_results_analysis.tex")
         _assert_contains_pct(sec5, entry["miou"], f"top6 {entry['id']} mIoU", errors)
 
-    # 6. Parity report
+    # 6. Báo cáo parity
     if "3.672.640" not in sec6:
         errors.append("Missing total_pixels 3.672.640 in 06_deployment_parity.tex")
     for mname, mres in parity["models"].items():
@@ -275,7 +275,7 @@ def check_numbers(tex_files: dict[str, str]) -> list[str]:
         if f"{mres['pixel_agreement_pct']:.2f}" not in sec6:
             errors.append(f"Missing parity pixel agreement for {mname}")
 
-    # 7. All 19 runs in Appendix
+    # 7. Toàn bộ 19 run trong Phụ lục
     for r in merged["runs"]:
         rid_esc = r["run_id"].replace("_", r"\_")
         if rid_esc not in tex_files["08_appendix.tex"]:

@@ -1,7 +1,6 @@
-"""Fetch pretrained encoder weights only (no decode_head) for offline Kaggle/Colab use.
+"""Tải pretrained encoder weights (không gồm decode_head) để dùng offline trên Kaggle/Colab.
 
-[OWNER] Run once in an environment with internet access, then package `pretrained/`
-as a private Kaggle Dataset.
+[OWNER] Chạy 1 lần ở môi trường có mạng, sau đó đóng gói `pretrained/` thành Kaggle Dataset.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ import yaml
 
 
 def fetch_segformer_encoder(hf_model_id: str, out_path: Path) -> Path:
-    """Download SegformerModel encoder weights (excluding decode_head) and save state_dict."""
+    """Tải trọng số encoder SegformerModel (bỏ qua decode_head) và lưu state_dict."""
     from transformers import SegformerModel
 
     encoder = SegformerModel.from_pretrained(hf_model_id)
@@ -29,7 +28,7 @@ def fetch_segformer_encoder(hf_model_id: str, out_path: Path) -> Path:
 
 
 def fetch_smp_encoder(model_name: str, cfg: dict[str, Any], out_path: Path) -> Path:
-    """Download ImageNet encoder weights for an smp model and save encoder.state_dict()."""
+    """Tải trọng số encoder ImageNet cho model smp và lưu encoder.state_dict()."""
     import segmentation_models_pytorch as smp
 
     arch_name = cfg["arch"]
@@ -61,7 +60,7 @@ def fetch_smp_encoder(model_name: str, cfg: dict[str, Any], out_path: Path) -> P
 
 
 def fetch_all(out_dir: Path, models_yaml: Path) -> dict[str, Path]:
-    """Fetch encoder-only pretrained weights for all models declared in models.yaml."""
+    """Tải encoder pretrained weights cho toàn bộ model khai báo trong models.yaml."""
     with models_yaml.open("r", encoding="utf-8") as f:
         spec = yaml.safe_load(f)
 

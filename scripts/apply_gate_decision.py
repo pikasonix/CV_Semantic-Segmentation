@@ -1,4 +1,4 @@
-"""Apply D12 Dependency Gate decision to bm_segformer_b2_best_recipe only (P3A.3)."""
+"""Áp dụng quyết định Dependency Gate (D12) chỉ cho bm_segformer_b2_best_recipe (P3A.3)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def apply_gate_decision(
     runs_json: Path | str = Path("runs.json"),
     artifacts_dir: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Update bm_segformer_b2_best_recipe in runs.json and mark skipped if use_best_recipe=false."""
+    """Cập nhật bm_segformer_b2_best_recipe ở runs.json; skipped nếu use_best_recipe=false."""
     _ensure_repo_root()
     from scripts.validate_runs import validate_runs_data
     from seg_core.runs_io import (
@@ -64,7 +64,7 @@ def apply_gate_decision(
     if not updated_target:
         raise KeyError(f"Run '{TARGET_RUN_ID}' not found in {runs_path}")
 
-    # Validate updated spec (also guarantees ft2_* and parent_run_id invariants remain intact)
+    # Kiểm tra lại spec sau cập nhật (đảm bảo các bất biến ft2_* và parent_run_id còn nguyên)
     validate_runs_data(spec)
     atomic_write_json(runs_path, spec)
 

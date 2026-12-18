@@ -1,0 +1,61 @@
+\babel@toc {vietnamese}{}\relax 
+\contentsline {chapter}{Tóm tắt}{i}{chapter*.1}%
+\contentsline {chapter}{\numberline {1}Tổng quan bài toán và Cơ sở lý thuyết}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Đặt vấn đề và Định vị bài toán}{1}{section.1.1}%
+\contentsline {paragraph}{Lý do chọn nhánh Semantic Segmentation thay vì Instance hay Panoptic Segmentation.}{2}{section*.6}%
+\contentsline {section}{\numberline {1.2}Tổng quan các phương pháp phân vùng ngữ nghĩa}{2}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Mục tiêu, Câu hỏi nghiên cứu và Đóng góp của nhóm}{3}{section.1.3}%
+\contentsline {chapter}{\numberline {2}Tập dữ liệu, Tiền xử lý và Kiểm toán chống rò rỉ}{4}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Lý do lựa chọn tập dữ liệu PASCAL VOC 2012 kết hợp SBD}{4}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Chiến lược phân chia dữ liệu và Xử lý nhãn biên 255}{5}{section.2.2}%
+\contentsline {paragraph}{Bản chất nhãn biên \texttt {255} và quy ước kiểu dữ liệu (Quyết định D1).}{5}{section*.9}%
+\contentsline {section}{\numberline {2.3}Kiểm toán dữ liệu và Quyết định xử lý nhánh Fine-tune 2 giai đoạn}{6}{section.2.3}%
+\contentsline {paragraph}{Lý do xử lý trạng thái \texttt {skipped} cho cặp run \texttt {ft2\_*}.}{6}{section*.10}%
+\contentsline {chapter}{\numberline {3}Kiến trúc mô hình và Thiết kế phương pháp}{7}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Lý do lựa chọn 5 kiến trúc và Vai trò của nhánh tách biến}{7}{section.3.1}%
+\contentsline {paragraph}{Cơ chế hoạt động và lý do chọn từng họ kiến trúc:}{7}{section*.12}%
+\contentsline {section}{\numberline {3.2}Hàm mất mát}{8}{section.3.2}%
+\contentsline {paragraph}{Lý do chọn \texttt {ce\_dice} làm nền và đối chứng với \texttt {ce}, \texttt {focal\_dice}:}{9}{section*.13}%
+\contentsline {section}{\numberline {3.3}Tiền xử lý, Tăng cường dữ liệu và Khởi tạo trọng số}{9}{section.3.3}%
+\contentsline {paragraph}{Thống nhất pipeline bằng Albumentations (cấm \texttt {SegformerImageProcessor}).}{9}{section*.14}%
+\contentsline {paragraph}{Hai chế độ Augmentation và các bẫy kỹ thuật đã xử lý:}{9}{section*.15}%
+\contentsline {paragraph}{Khởi tạo encoder ngoại tuyến chống đóng băng \texttt {decode\_head} (Quyết định D9).}{9}{section*.16}%
+\contentsline {section}{\numberline {3.4}Chiến lược tối ưu hóa và Chịu lỗi khi huấn luyện}{9}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Quy trình suy luận và Hậu xử lý}{10}{section.3.5}%
+\contentsline {chapter}{\numberline {4}Thiết lập thực nghiệm và Giao thức đánh giá}{12}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Hạ tầng phần cứng và Khóa cứng môi trường}{12}{section.4.1}%
+\contentsline {paragraph}{Lý do khóa cứng môi trường và kiểm chứng độ ổn định runtime:}{12}{section*.18}%
+\contentsline {section}{\numberline {4.2}Quy hoạch 19 thực nghiệm và Cơ chế cổng phụ thuộc (D12)}{12}{section.4.2}%
+\contentsline {paragraph}{Lý do thiết kế Cổng phụ thuộc D12 (\textit {Dependency Gate}):}{13}{section*.19}%
+\contentsline {section}{\numberline {4.3}Bộ chỉ số đánh giá và Phương pháp thống kê}{13}{section.4.3}%
+\contentsline {paragraph}{1. Các thước đo trên ma trận nhầm lẫn cộng dồn toàn tập (Quyết định D2):}{13}{section*.20}%
+\contentsline {paragraph}{2. Trimap mIoU vùng biên:}{13}{section*.21}%
+\contentsline {paragraph}{3. Bootstrap CI 95\% đơn, Bootstrap ghép cặp và Quy tắc báo cáo theo $n$ seed:}{14}{section*.22}%
+\contentsline {paragraph}{4. Giao thức đo hiệu năng suy luận (\texttt {scripts/benchmark\_speed.py}):}{14}{section*.23}%
+\contentsline {chapter}{\numberline {5}Kết quả thực nghiệm và Phân tích chuyên sâu}{15}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Nghiên cứu cắt bỏ (Ablation Study) trên \texttt {internal dev}}{15}{section.5.1}%
+\contentsline {paragraph}{Phân tích định lượng bốn trục biến thiên:}{15}{section*.25}%
+\contentsline {section}{\numberline {5.2}Tinh chỉnh và Khóa cứng Hậu xử lý trên \texttt {internal dev}}{16}{section.5.2}%
+\contentsline {paragraph}{Lý do chọn khóa \texttt {tta\_cc\_0.5} và bảo vệ lớp nhỏ:}{16}{section*.28}%
+\contentsline {section}{\numberline {5.3}Kết quả Benchmark chính thức trên \texttt {VOC val} (1.449 ảnh)}{17}{section.5.3}%
+\contentsline {paragraph}{Giá trị từng seed riêng lẻ (bảo đảm minh bạch cho $n=2$, $\texttt {std = N/A}$):}{17}{section*.30}%
+\contentsline {paragraph}{Kiểm định Paired Bootstrap CI 95\% (\texttt {paired\_ci\_matrix}):}{17}{section*.31}%
+\contentsline {paragraph}{Phân tích chuyên sâu ba phát hiện cốt lõi:}{17}{section*.34}%
+\contentsline {section}{\numberline {5.4}Đánh đổi Độ chính xác - Tốc độ - Tài nguyên (1$\times $ Tesla T4)}{18}{section.5.4}%
+\contentsline {paragraph}{Giải thích nghịch lý hiệu năng phần cứng giữa \textit {U-Net (MiT-B2)} và \textit {SegFormer-B2}:}{19}{section*.37}%
+\contentsline {section}{\numberline {5.5}Phân tích định tính và Phân tích lỗi chuyên sâu}{19}{section.5.5}%
+\contentsline {chapter}{\numberline {6}Triển khai hệ thống Demo và Kiểm chứng tương đương}{25}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Kiến trúc đóng gói phát hành và Triển khai HF Space ZeroGPU}{25}{section.6.1}%
+\contentsline {paragraph}{Lý do tách riêng kho phát hành (\textit {HF Release Repo}) khỏi kho đồng bộ huấn luyện:}{25}{section*.43}%
+\contentsline {paragraph}{Lý do thiết kế giao diện 2 thẻ và xử lý tách biệt ảnh người dùng với ảnh mẫu:}{25}{section*.45}%
+\contentsline {section}{\numberline {6.2}Kiểm chứng tương đương mức điểm ảnh (Pixel-level Parity)}{26}{section.6.2}%
+\contentsline {paragraph}{Lý do bắt buộc phải thiết kế Parity Test:}{26}{section*.48}%
+\contentsline {chapter}{\numberline {7}Kết luận, Hạn chế và Hướng phát triển}{29}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Tổng kết đóng góp và đối chiếu mục tiêu đề bài}{29}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Hạn chế hiện tại}{29}{section.7.2}%
+\contentsline {section}{\numberline {7.3}Hướng phát triển}{30}{section.7.3}%
+\contentsline {chapter}{\numberline {A}Phụ lục: Tổng hợp 19 thực nghiệm và Hướng dẫn tái lập}{33}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Bảng tổng hợp toàn bộ 19 lượt thực nghiệm (\texttt {runs\_merged.json})}{33}{section.A.1}%
+\contentsline {section}{\numberline {A.2}Hướng dẫn tái lập môi trường và chạy Demo ngoại tuyến}{33}{section.A.2}%
+\contentsline {paragraph}{1. Kiểm tra mã nguồn và bộ kiểm thử tự động ($75$ test):}{33}{section*.52}%
+\contentsline {paragraph}{2. Kiểm chứng Pixel Parity và chạy ứng dụng Demo hoàn toàn ngoại tuyến:}{34}{section*.53}%

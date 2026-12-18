@@ -167,3 +167,5 @@ Python
 ```
 
 Khi Phase 2 đã push lên GitHub, bạn chỉ cần chạy 3 lệnh `--help` (`smoke_test.py`, `train.py`, `launch_dual_t4.py`) rồi dán output vào đây — tôi sẽ chốt giúp bạn đúng 100% lệnh cuối cùng kèm lịch chia run rời nhau tối ưu cho Thành viên A và Thành viên B.
+
+

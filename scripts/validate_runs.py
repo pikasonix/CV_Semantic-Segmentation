@@ -1,4 +1,4 @@
-"""Validate runs.json schema against Section 2 and Decision Log (P2.1)."""
+"""Kiểm tra schema runs.json theo Mục 2 và Decision Log (P2.1)."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ REQUIRED_RESOLVED_FIELDS = {
 
 
 def validate_runs_data(spec: dict[str, Any]) -> list[str]:
-    """Validate an already-loaded runs.json dict. Returns list of run_ids or raises ValueError."""
+    """Kiểm tra dict runs.json đã đọc; trả về danh sách run_id hoặc raise ValueError."""
     if not isinstance(spec, dict):
         raise ValueError("runs.json top-level must be a JSON object")
     if "defaults" not in spec or not isinstance(spec["defaults"], dict):
@@ -90,7 +90,7 @@ def validate_runs_data(spec: dict[str, Any]) -> list[str]:
         if merged["aug_mode"] not in SUPPORTED_AUG_MODES:
             raise ValueError(f"Run '{rid}' unsupported aug_mode '{merged['aug_mode']}'")
 
-    # Validate parent_run_id references
+    # Kiểm tra các tham chiếu parent_run_id
     for rid, merged in by_id.items():
         parent_id = merged["parent_run_id"]
         if parent_id is not None:
@@ -99,7 +99,7 @@ def validate_runs_data(spec: dict[str, Any]) -> list[str]:
             if parent_id == rid:
                 raise ValueError(f"Run '{rid}' cannot set parent_run_id to itself")
 
-    # Validate bm_segformer_b2_best_recipe rules (Section 2 & Appendix B)
+    # Kiểm tra quy tắc của bm_segformer_b2_best_recipe (Mục 2 & Phụ lục B)
     best_recipe = by_id.get("bm_segformer_b2_best_recipe")
     if best_recipe is None:
         raise ValueError("Missing required run 'bm_segformer_b2_best_recipe'")
@@ -115,7 +115,7 @@ def validate_runs_data(spec: dict[str, Any]) -> list[str]:
     if best_recipe.get("compare_to") != "bm_segformer_b2_s1":
         raise ValueError("'bm_segformer_b2_best_recipe' must have compare_to='bm_segformer_b2_s1'")
 
-    # Validate ft2_* rules (Section 2 & Appendix A/B)
+    # Kiểm tra quy tắc của ft2_* (Mục 2 & Phụ lục A/B)
     for ft2_id in ("ft2_segformer_b2_voc_mask", "ft2_segformer_b2_aug_ctrl"):
         ft2 = by_id.get(ft2_id)
         if ft2 is None:
@@ -131,7 +131,7 @@ def validate_runs_data(spec: dict[str, Any]) -> list[str]:
 
 
 def validate_runs_file(runs_path: Path | str) -> list[str]:
-    """Load and validate a runs.json file."""
+    """Đọc và kiểm tra tính hợp lệ của file runs.json."""
     path = Path(runs_path)
     if not path.exists():
         raise FileNotFoundError(f"runs spec file not found: {path}")

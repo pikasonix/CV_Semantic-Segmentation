@@ -1,4 +1,4 @@
-"""Unified dev/val evaluator with atomic single-pass val lock (P3A.1, D2, D6, D7, D8, D13)."""
+"""Đánh giá thống nhất dev/val kèm khóa atomic 1 lượt cho val (P3A.1, D2, D6, D7, D8, D13)."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def _sanitize_float(val: float) -> float | None:
 
 
 def _summarize_branch(per_image_cm: np.ndarray) -> dict[str, Any]:
-    """Compute aggregate metrics and bootstrap 95% CI from per-image confusion matrices."""
+    """Tính các metric tổng hợp và bootstrap 95% CI từ confusion matrix từng ảnh."""
     total_cm = per_image_cm.sum(axis=0) if len(per_image_cm) > 0 else np.zeros(
         (NUM_CLASSES, NUM_CLASSES), dtype=np.int64
     )
@@ -97,7 +97,7 @@ def evaluate_run(
     configs_dir: Path | str = Path("configs"),
     checkpoint_path: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Evaluate a trained run's best.pt on dev or val split following D2, D6, D7, D8, D13."""
+    """Đánh giá best.pt của một run trên tập dev hoặc val theo D2, D6, D7, D8, D13."""
     if split not in {"dev", "val"}:
         raise ValueError(f"Unsupported split '{split}'. Expected 'dev' or 'val'.")
 
@@ -304,7 +304,7 @@ def _compute_trimap_mious(
     items: list[dict[str, str]],
     data_root: Path,
 ) -> dict[str, float | None]:
-    """Compute Trimap mIoU for w in {5, 10, 15} from saved predicted mask PNGs."""
+    """Tính Trimap mIoU cho w thuộc {5, 10, 15} từ các file mask PNG đã lưu."""
     if not masks_dir.exists():
         return {str(w): None for w in TRIMAP_WIDTHS}
 
@@ -346,7 +346,7 @@ def _aggregate_seed_group(
     n_resamples: int,
     seed: int,
 ) -> tuple[dict[str, Any] | None, np.ndarray | None]:
-    """Aggregate one or more seeds for a model row and branch ('raw' or 'post')."""
+    """Tổng hợp kết quả của một hoặc nhiều seed cho một model và nhánh ('raw' hoặc 'post')."""
     seed_records: list[dict[str, Any]] = []
     first_cm_per_img: np.ndarray | None = None
 
@@ -475,7 +475,7 @@ def _build_paired_ci_matrix(
 
 
 def _resolve_ablation_eval_split(run_id: str, preferred_split: str, art_dir: Path) -> str:
-    """Prefer eval_dev for B0 ablations (D12), falling back to preferred_split if present."""
+    """Ưu tiên eval_dev cho ablation B0 (D12), fallback về preferred_split nếu có."""
     dev_cm = run_dir_for(run_id, art_dir) / "eval_dev" / "per_image_cm_raw.npy"
     if dev_cm.exists():
         return "dev"
@@ -495,7 +495,7 @@ def aggregate_benchmark(
     n_resamples: int = 1000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Aggregate dev/val metrics, trimap mIoU, bootstrap CIs, ablations into benchmark.json."""
+    """Tổng hợp metric dev/val, trimap mIoU, bootstrap CI và ablation vào benchmark.json."""
     if eval_split not in {"dev", "val"}:
         raise ValueError(f"Unsupported eval_split '{eval_split}'. Expected 'dev' or 'val'.")
 

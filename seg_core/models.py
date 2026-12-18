@@ -1,4 +1,4 @@
-"""Model factory (SegFormer & smp) with offline config/encoder loading (D9)."""
+"""Model factory (SegFormer & smp) hỗ trợ nạp config/encoder offline (D9)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from seg_core.constants import NUM_CLASSES
 
 
 class SegformerWrapper(nn.Module):
-    """Thin wrapper exposing .segformer and .decode_head and returning raw logits tensor."""
+    """Wrapper mỏng bọc .segformer và .decode_head, trả về trực tiếp tensor logits."""
 
     def __init__(self, hf_model: SegformerForSemanticSegmentation) -> None:
         super().__init__()
@@ -53,7 +53,7 @@ def _load_segformer_encoder_local(
     if not isinstance(raw_sd, dict):
         raise ValueError(f"Invalid encoder state_dict format in {encoder_path}")
 
-    # Ensure keys target `segformer.*` and never contain `decode_head.*`
+    # Đảm bảo các key thuộc `segformer.*` và không chứa `decode_head.*`
     bad_keys = [k for k in raw_sd if k.startswith("decode_head")]
     if bad_keys:
         raise AssertionError(
@@ -91,7 +91,7 @@ def build_model(
     configs_dir: Path | str = "configs",
     checkpoint_path: Path | str | None = None,
 ) -> nn.Module:
-    """Build one of the 5 supported segmentation architectures (D9)."""
+    """Khởi tạo 1 trong 5 kiến trúc segmentation được hỗ trợ (D9)."""
     if init not in {"random", "local", "online"}:
         raise ValueError(f"Unsupported init='{init}'. Expected 'random', 'local', or 'online'.")
 
@@ -183,7 +183,7 @@ def get_param_groups(
     decoder_lr: float,
     weight_decay: float = 0.01,
 ) -> list[dict[str, Any]]:
-    """Split all model parameters into disjoint encoder and decoder parameter groups."""
+    """Tách toàn bộ tham số model thành 2 nhóm rời nhau: encoder và decoder."""
     is_segformer = hasattr(model, "segformer") and hasattr(model, "decode_head")
     encoder_params: list[nn.Parameter] = []
     decoder_params: list[nn.Parameter] = []

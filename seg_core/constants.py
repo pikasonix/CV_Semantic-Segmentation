@@ -1,4 +1,4 @@
-"""Shared constants for PASCAL VOC 2012 semantic segmentation."""
+"""Các hằng số dùng chung cho bài toán semantic segmentation trên PASCAL VOC 2012."""
 
 from __future__ import annotations
 

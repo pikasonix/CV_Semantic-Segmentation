@@ -1,4 +1,4 @@
-"""Unified inference with LongestMaxSize + center pad reversal and H-flip TTA (P1.6)."""
+"""Inference thống nhất: hoàn tác LongestMaxSize + center pad và hỗ trợ H-flip TTA (P1.6)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def _infer_single_probs(
     use_fp16: bool = False,
     eval_tf: A.Compose | None = None,
 ) -> np.ndarray:
-    """Run single-pass inference and return float32 probability map (C, orig_h, orig_w)."""
+    """Chạy inference 1 lượt, trả về bản đồ xác suất float32 (C, orig_h, orig_w)."""
     torch_device = torch.device(device)
     amp_enabled = bool(use_fp16 and torch_device.type == "cuda" and torch.cuda.is_available())
 
@@ -70,7 +70,7 @@ def predict_probs_with_raw(
     use_tta: bool = False,
     eval_tf: A.Compose | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return (probs_raw, probs_tta), reusing the original pass when TTA is enabled."""
+    """Trả về (probs_raw, probs_tta), tái sử dụng lượt suy luận gốc khi bật TTA."""
     probs_raw = _infer_single_probs(
         model=model,
         image_np=image_np,
@@ -105,7 +105,7 @@ def predict_probs(
     use_tta: bool = False,
     eval_tf: A.Compose | None = None,
 ) -> np.ndarray:
-    """Predict per-class probabilities (C, orig_h, orig_w) float32, with optional H-flip TTA."""
+    """Dự đoán xác suất theo từng lớp (C, orig_h, orig_w) float32, tùy chọn H-flip TTA."""
     probs_raw, probs_tta = predict_probs_with_raw(
         model=model,
         image_np=image_np,
