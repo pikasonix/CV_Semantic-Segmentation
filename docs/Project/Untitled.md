@@ -1,4 +1,4 @@
-### GradScaler 
+### 1. GradScaler 
 (tính toán trên FP16 thay vì FP32 để tiết kiệm thời gian tính toán và VRAM)
 Ví dụ mạng mini 2 tầng:  $\text{Ảnh } x \xrightarrow{\times w_1} h \xrightarrow{\times w_2} \hat{y} \xrightarrow{\text{so với nhãn}} \text{Loss } (L)$
 - **Forward:** Dữ liệu tính $h \to \hat{y} \to L$. PyTorch ghi lại toàn bộ các phép toán vào đồ thị tính toán
@@ -11,3 +11,17 @@ Ví dụ mạng mini 2 tầng:  $\text{Ảnh } x \xrightarrow{\times w_1} h \xri
 - Cách `GradScaler` giải quyết: 
 	- Nếu `Loss` $\times$ hằng số $k$ $\to$ mọi gradient trong mạng $\times$ $k$ lần:  $\frac{\partial (k \cdot L)}{\partial w} = k \cdot \frac{\partial L}{\partial w}$
 	- (Khôi phục) Đến Optimizer chia ngược `.grad` cho $k$ (FP32) (trước khi `AdamW` cập nhật trọng số)
+
+### 2. AdamW
+
+
+
+### 3. PolyLR
+
+
+
+
+
+
+
+
