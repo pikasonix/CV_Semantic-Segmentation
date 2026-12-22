@@ -18,8 +18,16 @@ Ví dụ mạng mini 2 tầng:  $\text{Ảnh } x \xrightarrow{\times w_1} h \xri
 
 ### 3. PolyLR
 
+---
+# ResNet
+![[Pasted image 20261221033229.png]]
 
-
+- `features[0]`: Ảnh gốc ($1/1$, 3 kênh) - _bỏ qua_
+- `features[1]`: Lớp **`conv1` ($1/2$, 64 kênh)** - _tầng đệm (stem)_
+- `features[2]`: **Stage 1** (`conv2_x`, $1/4$)
+- `features[3]`: **Stage 2** (`conv3_x`, $1/8$)
+- `features[4]`: **Stage 3** (`conv4_x`, $1/16$)
+- `features[5]`: **Stage 4** (`conv5_x`, $1/32$)
 
 
 

@@ -42,6 +42,14 @@
   \usepackage[unicode,hidelinks]{hyperref}
 \fi
 
+% --- Tắt hyperlink trên trích dẫn tài liệu tham khảo (giữ hiển thị [n] dạng văn bản thường) ---
+\makeatletter
+\AtBeginDocument{%
+  \let\orig@citex\@citex
+  \def\@citex[#1]#2{\begin{NoHyper}\orig@citex[#1]{#2}\end{NoHyper}}%
+}
+\makeatother
+
 % --- Đường dẫn thư mục hình ảnh ---
 \graphicspath{{figures/}}
 
@@ -53,7 +61,7 @@
 \newcommand{\GroupMembers}{{[Họ tên Thành viên A -- MSSV]}; {[Họ tên Thành viên B -- MSSV]}}
 \newcommand{\ReportDate}{Hà Nội, 12/2026}
 \newcommand{\HeaderLeft}{THỊ GIÁC MÁY TÍNH}
-\newcommand{\HeaderRight}{Phân vùng ngữ nghĩa trên PASCAL VOC 2012}
+\newcommand{\HeaderRight}{Semantic Segmentation trên PASCAL VOC 2012}
 \newcommand{\RepoURL}{\url{https://github.com/pikasonix/CV_Semantic-Segmentation}}
 \newcommand{\SpaceURL}{\url{https://huggingface.co/spaces/pikasonix/voc-seg-demo}}
 \newcommand{\ReleaseRepoURL}{\url{https://huggingface.co/pikasonix/voc-seg-release}}
@@ -155,7 +163,7 @@
 Nhóm thực hiện: & \GroupMembers \\[0.2cm]
 Giảng viên hướng dẫn: & \LecturerName \\[0.2cm]
 Mã nguồn dự án: & {\small \RepoURL} \\[0.15cm]
-Kho trọng số phát hành: & {\small \ReleaseRepoURL} \\[0.15cm]
+Kho checkpoint phát hành: & {\small \ReleaseRepoURL} \\[0.15cm]
 Ứng dụng Demo (ZeroGPU): & {\small \SpaceURL} \\
 \end{tabular}\par}
 \vfill
@@ -165,17 +173,10 @@ Kho trọng số phát hành: & {\small \ReleaseRepoURL} \\[0.15cm]
 \hypersetup{pageanchor=true}
 
 % ==============================================================================
-% PHẦN MỞ ĐẦU: TÓM TẮT, MỤC LỤC, DANH MỤC HÌNH, BẢNG & TỪ VIẾT TẮT
+% PHẦN MỞ ĐẦU: MỤC LỤC & TỪ VIẾT TẮT
 % ==============================================================================
 \pagenumbering{roman}
-\input{sections/00_abstract}
-\clearpage
-
 \tableofcontents
-\clearpage
-\listoffigures
-\clearpage
-\listoftables
 \clearpage
 
 \begin{center}
@@ -185,31 +186,31 @@ Kho trọng số phát hành: & {\small \ReleaseRepoURL} \\[0.15cm]
 {\small
 \noindent\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{6.0cm}|Y|}
 \hline
-\tablehead{Viết tắt} & \tablehead{Tên đầy đủ (tiếng Anh)} & \tablehead{Ý nghĩa trong báo cáo} \\
+\tablehead{Viết tắt} & \tablehead{Tên đầy đủ} & \tablehead{Ý nghĩa trong báo cáo} \\
 \hline
-mIoU & Mean Intersection over Union & Chỉ số giao trên hợp trung bình cộng dồn trên $21$ lớp \\
+mIoU & Mean Intersection over Union & IoU trung bình cộng dồn trên $21$ lớp \\
 \hline
-PA & Pixel Accuracy & Độ chính xác phân loại mức điểm ảnh \\
+PA & Pixel Accuracy & Độ chính xác phân loại mức pixel \\
 \hline
 mDice & Mean Dice Coefficient & Hệ số Dice trung bình (tương đương F1 mức pixel) \\
 \hline
-TTA & Test-Time Augmentation & Tăng cường dữ liệu lúc suy luận (lật ngang và lấy trung bình xác suất) \\
+TTA & Test-Time Augmentation & Horizontal flip khi inference và lấy trung bình xác suất \\
 \hline
-CC & Connected Components & Lọc thành phần liên thông loại bỏ nhiễu vùng nhỏ \\
+CC & Connected Components & Lọc vùng liên thông loại bỏ nhiễu nhỏ \\
 \hline
-ASPP & Atrous Spatial Pyramid Pooling & Khối gộp kim tự tháp không gian giãn nở của DeepLabv3+ \\
+ASPP & Atrous Spatial Pyramid Pooling & Khối dilated pooling đa tỷ lệ của DeepLabv3+ \\
 \hline
-MiT & Mix Transformer & Bộ mã hóa Transformer phân cấp của họ SegFormer \\
+MiT & Mix Transformer & Encoder Transformer phân cấp của họ SegFormer \\
 \hline
-CI & Confidence Interval & Khoảng tin cậy thống kê (Bootstrap $95\%$ trên $1.000$ lượt lặp) \\
+CI & Confidence Interval & Khoảng tin cậy Bootstrap $95\%$ trên $1.000$ lần resampling \\
 \hline
-AMP / FP16 & Automatic Mixed Precision & Huấn luyện và suy luận độ chính xác hỗn hợp nửa chính xác \\
+AMP / FP16 & Automatic Mixed Precision & Training và inference mixed precision FP16 \\
 \hline
-VRAM & Video Random Access Memory & Bộ nhớ GPU đỉnh đo trong quá trình huấn luyện / suy luận \\
+VRAM & Video Random Access Memory & Peak VRAM đo trong quá trình training / inference \\
 \hline
-SBD & Semantic Boundaries Dataset & Tập nhãn phân vùng mở rộng kết hợp cùng PASCAL VOC 2012 \\
+SBD & Semantic Boundaries Dataset & Tập mask mở rộng kết hợp cùng PASCAL VOC 2012 \\
 \hline
-GT & Ground Truth & Nhãn phân vùng chuẩn tham chiếu \\
+GT & Ground Truth & Mask tham chiếu chuẩn \\
 \hline
 \end{tabularx}
 }\par

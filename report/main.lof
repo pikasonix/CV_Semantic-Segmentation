@@ -4,14 +4,14 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {5.1}{\ignorespaces Đường cong Training Loss và Validation mIoU (\texttt {internal dev}, Raw) qua $40$ epoch của $5$ kiến trúc (seed $42$). Xương sống MiT-B2 hội tụ nhanh vượt trội ngay từ $5$ epoch đầu so với ResNet-34/50.}}{18}{figure.caption.33}%
-\contentsline {figure}{\numberline {5.2}{\ignorespaces Biểu đồ đánh đổi VOC val Post mIoU vs. tốc độ suy luận FP16 (FPS trên $1\times $ Tesla T4). Đường nét đứt nối các điểm tối ưu Pareto; \textit {U-Net (ResNet-34)} bị chi phối hoàn toàn bởi \textit {SegFormer-B0}.}}{19}{figure.caption.36}%
-\contentsline {figure}{\numberline {5.3}{\ignorespaces Lưới đối chiếu trực quan 5 cột trên VOC val (nhánh post)}}{20}{figure.caption.38}%
-\contentsline {figure}{\numberline {5.4}{\ignorespaces Biểu đồ cột ngang Per-Class IoU (\%) trên $21$ lớp của \texttt {VOC val} (nhánh \texttt {post}, tạo bởi \texttt {plot.py} đối chiếu trực tiếp seed $42$: \texttt {bm\_deeplabv3p\_r50\_s1} vs. \texttt {bm\_segformer\_b2\_s1}).}}{21}{figure.caption.39}%
-\contentsline {figure}{\numberline {5.5}{\ignorespaces Ma trận nhầm lẫn chuẩn hóa theo hàng $21\times 21$ (\%) của \textit {SegFormer-B2} trên \texttt {VOC val} (nhánh \texttt {post}, đã loại pixel \texttt {255}). $5$ cặp nhầm lẫn cao nhất ngoài đường chéo chính được khoanh đỏ tự động.}}{22}{figure.caption.40}%
-\contentsline {figure}{\numberline {5.6}{\ignorespaces Top-$6$ ca thất bại có mIoU ảnh thấp nhất của \textit {SegFormer-B2} trên \texttt {VOC val} (nhánh \texttt {post}, trích từ \texttt {top6\_failures.json}).}}{23}{figure.caption.41}%
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Training loss và validation mIoU (\texttt {internal dev}, Raw) qua $40$ epoch (seed $42$).}}{14}{figure.caption.23}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Đường biên Pareto giữa \texttt {VOC val} Post mIoU và tốc độ FP16 (FPS, $1\times $ Tesla T4).}}{15}{figure.caption.25}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces So sánh trực quan trên \texttt {VOC val} (nhánh Post) kèm Error Map (FP đỏ, FN xanh dương, sai lớp cam).}}{16}{figure.caption.26}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Per-Class IoU (\%) trên $21$ lớp \texttt {VOC val} (Post, seed $42$): DeepLabv3+ (R50) vs. SegFormer-B2.}}{17}{figure.caption.27}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Confusion matrix chuẩn hóa theo hàng $21\times 21$ (\%) của SegFormer-B2 trên \texttt {VOC val} (Post).}}{17}{figure.caption.28}%
+\contentsline {figure}{\numberline {5.6}{\ignorespaces Top-$6$ ảnh có mIoU thấp nhất của SegFormer-B2 trên \texttt {VOC val} (Post).}}{18}{figure.caption.29}%
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {6.1}{\ignorespaces Ảnh chụp màn hình Thẻ 1 ứng dụng Demo trên HF Space ZeroGPU}}{27}{figure.caption.46}%
-\contentsline {figure}{\numberline {6.2}{\ignorespaces Ảnh chụp màn hình Thẻ 2 ứng dụng Demo trên HF Space ZeroGPU}}{28}{figure.caption.47}%
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Tab 1 ứng dụng Demo trên HF Spaces ZeroGPU (SegFormer-B2 trên ảnh đường phố $1200\times 800$).}}{20}{figure.caption.32}%
+\contentsline {figure}{\numberline {6.2}{\ignorespaces Tab 2 so sánh $3$ mô hình song song kèm Disagreement Map ($6{,}34\%$ pixel khác biệt giữa U-Net R34 và SegFormer-B2).}}{20}{figure.caption.33}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
